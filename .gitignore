@@ -1,0 +1,13 @@
+node_modules
+.dev.vars
+.wrangler
+# build output (./build.sh)
+public/app.js
+public/player.js
+public/engine/
+# python reports, caches and game exports
+*.pgn
+*-report.html
+*.cache.json
+*-opening-practice.html
+__pycache__/

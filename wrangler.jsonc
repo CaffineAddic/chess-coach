@@ -1,0 +1,24 @@
+{
+  "name": "lichess-coach",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // Workers AI binding (used when AI_PROVIDER is "workers-ai", the default). Harmless otherwise.
+  "ai": { "binding": "AI" },
+  // Counts AI usage per UTC day so the site can stop before a cap.
+  "durable_objects": { "bindings": [{ "name": "METER", "class_name": "UsageMeter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UsageMeter"] }],
+  "vars": {
+    // "workers-ai" (default, free daily allowance) | "anthropic" (Claude) | "openai" (any OpenAI-compatible API)
+    "AI_PROVIDER": "workers-ai"
+    // "DAILY_CAP": "9000",                   // workers-ai: neurons per day (default 9000)
+    // "WORKERS_AI_MODEL": "@cf/openai/gpt-oss-120b",
+    // "ANTHROPIC_MODEL": "claude-opus-5-5",  // anthropic: model id
+    // "ANTHROPIC_EFFORT": "medium",          // anthropic: low | medium | high | xhigh | max
+    // "OPENAI_BASE_URL": "https://api.openai.com/v1",
+    // "OPENAI_MODEL": "your-model-name",
+    // "DAILY_TOKEN_CAP": "2000000"           // anthropic/openai: optional tokens-per-day cap
+  }
+  // To serve on your own domain instead of <name>.<subdomain>.workers.dev:
+  // "routes": [{ "pattern": "chess.example.com", "custom_domain": true }]
+}
