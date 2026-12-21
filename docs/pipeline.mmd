@@ -1,0 +1,17 @@
+flowchart LR
+    U([Username]) --> SRC{Site}
+    SRC -- Lichess --> API[Lichess API<br/>games, clocks,<br/>openings, evals]
+    SRC -- Chess.com --> CC[Chess.com API<br/>monthly archives,<br/>PGN to Lichess shape]
+    API --> Q{Engine<br/>evals?}
+    CC --> Q
+    Q -- yes --> G
+    Q -- no --> SF[Stockfish 19<br/>WASM workers]
+    SF --> G[Grade moves<br/>win-% drop]
+    G --> T[Tactical tags]
+    G --> TL[Temporal model<br/>blocks, early vs recent,<br/>weighted now]
+    T --> TL
+    TL --> OP[Openings<br/>deep dive]
+    G --> ST[Style traits] --> SM[Legend match]
+    TL --> R([Animated report])
+    OP --> R
+    SM --> R

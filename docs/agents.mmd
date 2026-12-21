@@ -1,0 +1,23 @@
+flowchart TB
+    subgraph B [Browser]
+        direction TB
+        S[Analysed games<br/>stats, timeline, openings,<br/>errors, clock, style] --> P1[Openings pack]
+        S --> P2[Tactics pack]
+        S --> P3[Endgame and clock pack]
+        P1 --> A1[Openings<br/>specialist]
+        P2 --> A2[Tactics<br/>specialist]
+        P3 --> A3[Endgame and clock<br/>specialist]
+        A1 -- JSON findings --> HC[Head coach]
+        A2 -- JSON findings --> HC
+        A3 -- JSON findings --> HC
+        HC --> OUT([Coach's report<br/>priorities, new openings,<br/>7-day plan])
+        SM[Legend match] -.-> EX[Style explainer]
+    end
+    subgraph W [Cloudflare Worker: /api/coach/chat]
+        direction LR
+        M[UsageMeter<br/>reserve estimate,<br/>settle real usage,<br/>daily cap] --> PS{AI_PROVIDER}
+        PS -- workers-ai --> W1[Workers AI<br/>gpt-oss-120b]
+        PS -- anthropic --> W2[Claude<br/>Anthropic API]
+        PS -- openai --> W3[OpenAI-compatible<br/>API]
+    end
+    A1 & A2 & A3 & HC & EX <==> M

@@ -1,4 +1,4 @@
-# Lichess coach
+# Python tools (Lichess)
 
 Analyses a Lichess player's games and writes one self-contained HTML report: where they lose points, which tactical patterns keep costing them, which openings work, what is getting better, and what to train.
 

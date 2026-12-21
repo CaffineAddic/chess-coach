@@ -1,13 +1,13 @@
 // Multi-agent coach: three specialists and a head coach, on Cloudflare Workers AI (free daily allowance).
 // The browser gathers each specialist's evidence from the analysed games and sends it to /api/coach/chat;
 // the Worker runs the model and stops at a daily cap so it never goes past the free allowance.
-import { THEMES, fmtLine, LEARN_STEPS } from "./analysis.js";
+import { THEMES, fmtLine, LEARN_STEPS, gameUrl } from "./analysis.js";
 import { agentData, esc, linePlayer } from "./report.js";
 
 const r1 = (x) => (x == null ? null : Math.round(x * 10) / 10);
 const round = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 10) / 10 : v)));
 
-const COMMON = `You are part of a team of chess coaches analysing one Lichess player's games. A data layer has already
+const COMMON = `You are part of a team of chess coaches analysing one player's games from Lichess or Chess.com. A data layer has already
 analysed every game with an engine: each of the player's moves is graded by the drop in win percentage
 (5 = inaccuracy, 10 = mistake, 15 = blunder), games are split into opening, middlegame and endgame, and every
 mistake and blunder has been checked for tactical patterns. The evidence for your area is given below as JSON. Base every claim on numbers or games you looked at, and include game links as evidence. Think in time:
@@ -58,7 +58,7 @@ function makeData(d) {
           if (kind === "thrown" ? !(g.wasWinning && g.score < 1) : !(g.wasLosing && g.score >= 0.5)) continue;
           const ms = g.moves, peak = ms.reduce((a, b) => (kind === "thrown" ? (b.wpBefore > a.wpBefore ? b : a) : (b.wpBefore < a.wpBefore ? b : a)));
           const turn = ms.filter((m) => m.ply >= peak.ply).reduce((a, b) => (b.drop > a.drop ? b : a), peak);
-          out.push({ url: `https://lichess.org/${g.id}/${g.white ? "white" : "black"}#${turn.ply}`, date: g.date.slice(0, 10), result: g.score, status: g.status, peak_win_pct: r1(peak.wpBefore), peak_phase: peak.phase, turning_move: turn.san, turning_phase: turn.phase, turning_drop: r1(turn.drop), tags: turn.tags || [], clock_s: turn.clock, base_s: g.base, inc_s: g.inc });
+          out.push({ url: gameUrl(g, turn.ply), date: g.date.slice(0, 10), result: g.score, status: g.status, peak_win_pct: r1(peak.wpBefore), peak_phase: peak.phase, turning_move: turn.san, turning_phase: turn.phase, turning_drop: r1(turn.drop), tags: turn.tags || [], clock_s: turn.clock, base_s: g.base, inc_s: g.inc });
           if (out.length >= limit) break;
         }
         return out;
@@ -158,7 +158,7 @@ export async function runAgents(d, { onStatus, onQuota }) {
   return { coach, reports };
 }
 
-const links = (us) => (us || []).filter((u) => String(u).startsWith("https://lichess.org/")).slice(0, 4).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">game ${i + 1}</a>`).join(" ");
+const links = (us) => (us || []).filter((u) => /^https:\/\/(lichess\.org|www\.chess\.com)\//.test(String(u))).slice(0, 4).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">game ${i + 1}</a>`).join(" ");
 const themes = (ts) => (ts || []).filter((t) => /^[A-Za-z0-9]+$/.test(t)).slice(0, 4).map((t) => `<a class="chip" href="https://lichess.org/training/${t}" target="_blank" rel="noopener">Puzzles: ${esc(t)}</a>`).join("");
 export function agentsHtml({ coach, reports }) {
   const h = [`<h2>Coach's report</h2><div class="card"><h3>${esc(coach.headline)}</h3><div>${esc(coach.overview)}</div></div>`];

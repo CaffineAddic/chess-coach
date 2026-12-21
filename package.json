@@ -1,7 +1,7 @@
 {
-  "name": "lichess-coach",
+  "name": "chess-coach",
   "version": "1.0.0",
-  "description": "Analyse any Lichess player's games in the browser: recurring mistakes, progress over time, openings, a famous-player style match and AI coaches.",
+  "description": "Chess Coach for Lichess and Chess.com: in-browser game analysis, recurring mistakes, progress over time, openings, a famous-player style match and AI coaches.",
   "scripts": {
     "build": "./build.sh",
     "dev": "./build.sh && wrangler dev",
@@ -17,7 +17,7 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/CaffineAddic/lichess-coach.git"
+    "url": "https://github.com/CaffineAddic/chess-coach.git"
   },
   "devDependencies": {
     "wrangler": "^4"

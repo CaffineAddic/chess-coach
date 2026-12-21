@@ -40,6 +40,12 @@ export function gameAccuracy(wps, white) {
 // ---------------------------------------------------------------------------
 // Lichess game JSON -> normalised record
 // ---------------------------------------------------------------------------
+// Link to a game (and a move) on the site it was played on.
+export function gameUrl(g, ply) {
+  if (g.site === "chesscom") return g.url ? g.url + (ply ? `?move=${ply}` : "") : "https://www.chess.com/";
+  return `https://lichess.org/${g.id}/${g.white ? "white" : "black"}${ply ? "#" + ply : ""}`;
+}
+
 export function normaliseGame(j, username) {
   if (j.variant !== "standard" || !j.moves || !j.clock) return null;
   if (["aborted", "noStart", "unknownFinish", "created", "started"].includes(j.status)) return null;
@@ -76,7 +82,7 @@ export function normaliseGame(j, username) {
   const me = white ? j.players.white : j.players.black, opp = white ? j.players.black : j.players.white;
   const opening = j.opening?.name || "Unknown";
   return {
-    id: j.id, date: new Date(j.createdAt).toISOString(), rated: !!j.rated, speed: j.speed,
+    id: j.id, site: j.site || "lichess", url: j.url || null, date: new Date(j.createdAt).toISOString(), rated: !!j.rated, speed: j.speed,
     base: j.clock.initial, inc: j.clock.increment, white,
     opponent: opp?.user?.name || (opp?.aiLevel ? `Stockfish level ${opp.aiLevel}` : "Anonymous"),
     rating: me?.rating ?? null, oppRating: opp?.rating ?? null, score,
@@ -369,7 +375,7 @@ function openingTable(games, weights) {
       evalAfterOpening: median(gs.map((g) => { const o = g.moves.filter((m) => m.phase === "opening"); return o.length ? Math.max(-1000, Math.min(1000, o[o.length - 1].after)) : null; })),
       wScore: (100 * idx.reduce((a, i, j) => a + w[j] * games[i].score, 0)) / sw, nEff: (sw * sw) / w.reduce((a, b) => a + b * b, 0),
       oldN: old.length, oldScore: old.length ? 100 * mean(old) : null, newN: nw.length, newScore: nw.length ? 100 * mean(nw) : null,
-      example: gs[gs.length - 1].id, exampleWhite: gs[gs.length - 1].white });
+      example: gs[gs.length - 1].id, exampleUrl: gameUrl(gs[gs.length - 1]), exampleWhite: gs[gs.length - 1].white });
   }
   return out.sort((a, b) => b.n - a.n);
 }
@@ -399,7 +405,7 @@ function openingDeepDive(games, perColor = 3, maxPly = 30) {
           if (m.cls === "mistake" || m.cls === "blunder") {
             inc(p.errors, m.san); inc(p.drop, m.san, m.drop);
             if (m.bestSan) p.best = m.bestSan;
-            if (p.examples.length < 3) p.examples.push(`https://lichess.org/${g.id}/${g.white ? "white" : "black"}#${m.ply}`);
+            if (p.examples.length < 3) p.examples.push(gameUrl(g, m.ply));
             inc(errByMove, (m.ply + 1) >> 1); if (fe == null) fe = (m.ply + 1) >> 1;
           }
         }

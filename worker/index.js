@@ -75,10 +75,21 @@ async function coach(request, env, url) {
   return json(200, { text: out.text, quota: quota(used) });
 }
 
+// Fallback proxy for the Chess.com public API, used only if the browser can't fetch it directly.
+// Restricted to player archive endpoints, GET only, cached at the edge for 10 minutes.
+async function chessComProxy(request, url) {
+  if (request.method !== "GET") return json(405, { error: "GET only" });
+  const target = url.searchParams.get("u") || "";
+  if (!/^https:\/\/api\.chess\.com\/pub\/player\/[a-z0-9_-]{1,40}\/games\/(archives|\d{4}\/\d{2})$/i.test(target)) return json(400, { error: "Only Chess.com player archive URLs are allowed." });
+  const res = await fetch(target, { headers: { "user-agent": "chess-coach (open source)" }, cf: { cacheTtl: 600, cacheEverything: true } });
+  return new Response(res.body, { status: res.status, headers: { "content-type": "application/json", "cache-control": "public, max-age=600" } });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/coach/")) return coach(request, env, url);
+    if (url.pathname === "/api/chesscom") return chessComProxy(request, url);
     return env.ASSETS.fetch(request);
   },
 };

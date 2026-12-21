@@ -1,6 +1,6 @@
 // HTML report (same layout as the Python version).
 import { boardSvg } from "./board.js";
-import { THEMES, THEME_NAMES, PHASES, TIME_METRICS, fmtMetric, fmtLine, LEARN_STEPS } from "./analysis.js";
+import { THEMES, THEME_NAMES, PHASES, TIME_METRICS, fmtMetric, fmtLine, LEARN_STEPS, gameUrl } from "./analysis.js";
 import { Chess } from "chess.js";
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -73,14 +73,14 @@ function sparkline(vals) {
 }
 const STATUS_CHIP = { fixed: ["mostly fixed", "up"], improving: ["improving", "up"], steady: ["no clear change", ""], worsening: ["getting worse", "down"], new: ["new", "down"], rare: ["rare", ""], unknown: ["–", ""] };
 const TAG_TEXT = { hung_piece: "left a piece hanging", missed_material: "missed free material", allowed_fork: "allowed a fork", missed_fork: "missed a fork", allowed_pin: "allowed a pin", missed_pin: "missed a pin", missed_mate: "missed a forced mate", allowed_mate: "allowed a forced mate" };
-const sideUrl = (g, ply) => `https://lichess.org/${g.id}/${g.white ? "white" : "black"}${ply ? "#" + ply : ""}`;
+const sideUrl = (g, ply) => gameUrl(g, ply);
 
 export function renderReport(d, extraHtml = "") {
   const o = d.overall, c = d.coach, gs = d.games, tl = d.timeline;
   const speeds = {}; for (const g of gs) speeds[g.speed] = (speeds[g.speed] || 0) + 1;
   const mainSpeed = Object.entries(speeds).sort((a, b) => b[1] - a[1])[0][0];
   const h = [];
-  h.push(`<h1>Chess report: ${esc(d.username)}</h1><div class="sub">${gs.length} games analysed, ${gs[0].date.slice(0, 10)} to ${gs[gs.length - 1].date.slice(0, 10)} · mostly ${esc(mainSpeed)} · ${d.allGames.length - gs.length} more games downloaded but not analysed</div>`);
+  h.push(`<h1>Chess report: ${esc(d.username)}</h1><div class="sub">${gs.length} ${gs[0].site === "chesscom" ? "Chess.com" : "Lichess"} games analysed, ${gs[0].date.slice(0, 10)} to ${gs[gs.length - 1].date.slice(0, 10)} · mostly ${esc(mainSpeed)} · ${d.allGames.length - gs.length} more games downloaded but not analysed</div>`);
   const rc = c.ratingChange[mainSpeed];
   const tiles = [[`${o.score.toFixed(0)}%`, "score (wins + ½ draws)"], [f1(o.accuracy, 1, "%"), "average accuracy"], [o.blundersPg.toFixed(2), "blunders per game"], [f1(o.acpl, 0), "average centipawn loss"]];
   if (rc) tiles.push([String(rc[1]), `${mainSpeed} rating now (${rc[1] - rc[0] >= 0 ? "+" : ""}${rc[1] - rc[0]} over this period, peak ${rc[2]})`]);
@@ -96,7 +96,7 @@ export function renderReport(d, extraHtml = "") {
 
   h.push(`<h2>What to work on</h2>`);
   c.recs.forEach(([, title, body, themes], i) => h.push(`<div class="card"><h3>${i + 1}. ${esc(title)}</h3><div>${esc(body)}</div>${themes.map(([t, l]) => `<a class="chip" href="https://lichess.org/training/${t}" target="_blank" rel="noopener">Puzzles: ${esc(l)}</a>`).join("")}</div>`));
-  if (c.openingRecs.length) h.push(`<div class="card"><h3>Openings to study</h3><ul>${c.openingRecs.map(([op, why]) => `<li><a href="https://lichess.org/opening/${esc(op.name.replace(/ /g, "_").replace(/'/g, ""))}" target="_blank" rel="noopener">${esc(op.name)}</a> as ${op.color}: ${esc(why)} <a href="https://lichess.org/${esc(op.example)}/${op.exampleWhite ? "white" : "black"}" target="_blank" rel="noopener">latest game</a></li>`).join("")}</ul></div>`);
+  if (c.openingRecs.length) h.push(`<div class="card"><h3>Openings to study</h3><ul>${c.openingRecs.map(([op, why]) => `<li><a href="https://lichess.org/opening/${esc(op.name.replace(/ /g, "_").replace(/'/g, ""))}" target="_blank" rel="noopener">${esc(op.name)}</a> as ${op.color}: ${esc(why)} <a href="${esc(op.exampleUrl)}" target="_blank" rel="noopener">latest game</a></li>`).join("")}</ul></div>`);
 
   if (d.suggestions.length) {
     h.push(`<h2>New openings to try</h2><div class="sub">Picked for the openings where you score below your average.</div><div class="card"><h3>How to learn a new opening</h3><ol>${LEARN_STEPS.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>`);

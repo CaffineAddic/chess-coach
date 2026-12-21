@@ -1,7 +1,6 @@
 // Homepage hero: a board that replays famous games with sliding pieces,
 // and the "Which legend do you play like?" showcase built from the style profiles.
-import { Chess } from "chess.js";
-import { PIECES } from "./pieces.js";
+import { playGame } from "./animboard.js";
 import { PLAYERS, TRAITS } from "./style.js";
 import { esc } from "./report.js";
 
@@ -14,56 +13,11 @@ const GAMES = [
     pgn: "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Qd3 e5 dxe5 Qa5+ Bd2 Qxe5 O-O-O Nxe4 Qd8+ Kxd8 Bg5+ Kc7 Bd8#" },
 ];
 
-const S = 45, LIGHT = "#f0d9b5", DARK = "#b58863", HL = "rgba(255,214,10,.45)";
-const xy = (sq) => ["abcdefgh".indexOf(sq[0]) * S, (8 - +sq[1]) * S];
-
 function startBoard(el, caption) {
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let gi = 0, timer = null;
-  const play = () => {
-    const g = GAMES[gi % GAMES.length]; gi++;
-    const c = new Chess(); const moves = [];
-    for (const san of g.pgn.split(" ")) { try { moves.push(c.move(san)); } catch { break; } }
-    c.reset();
-    // board squares + highlight layer + pieces layer
-    let sq = ""; for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) sq += `<rect x="${f * S}" y="${r * S}" width="${S}" height="${S}" fill="${(r + f) % 2 ? DARK : LIGHT}"/>`;
-    el.innerHTML = `<svg viewBox="0 0 ${8 * S} ${8 * S}" xmlns="http://www.w3.org/2000/svg">${sq}<g class="hl"></g><g class="pcs"></g></svg>`;
-    const pcs = el.querySelector(".pcs"), hl = el.querySelector(".hl"), at = {};
-    for (const row of c.board()) for (const p of row) if (p) {
-      const node = document.createElementNS("http://www.w3.org/2000/svg", "g");
-      const k = p.color === "w" ? p.type.toUpperCase() : p.type;
-      node.innerHTML = PIECES[k]; node.setAttribute("class", "pc");
-      const [x, y] = xy(p.square); node.style.transform = `translate(${x}px,${y}px)`;
-      pcs.appendChild(node); at[p.square] = node;
-    }
-    const slide = (from, to) => { const n = at[from]; if (!n) return; delete at[from]; const [x, y] = xy(to); n.style.transform = `translate(${x}px,${y}px)`; pcs.appendChild(n); at[to] = n; };
-    const kill = (sqr) => { const n = at[sqr]; if (n) { n.classList.add("gone"); delete at[sqr]; setTimeout(() => n.remove(), 500); } };
-    caption.innerHTML = `<b>${esc(g.title)}</b><span>${esc(g.who)} · ${esc(g.where)}</span><em class="hero-move">&nbsp;</em>`;
-    const moveEl = caption.querySelector(".hero-move");
-    let i = 0;
-    const step = () => {
-      if (i >= moves.length) { moveEl.textContent = moves.at(-1).san.endsWith("#") ? "Checkmate!" : "Game over"; el.classList.add("mate"); timer = setTimeout(() => { el.classList.remove("mate"); play(); }, 3500); return; }
-      const m = moves[i++];
-      if (m.flags.includes("e")) kill(m.to[0] + m.from[1]);
-      if (m.captured && !m.flags.includes("e")) kill(m.to);
-      slide(m.from, m.to);
-      if (m.flags.includes("k")) slide("h" + m.from[1], "f" + m.from[1]);
-      if (m.flags.includes("q")) slide("a" + m.from[1], "d" + m.from[1]);
-      if (m.promotion) { const n = at[m.to]; n.innerHTML = PIECES[m.color === "w" ? m.promotion.toUpperCase() : m.promotion]; }
-      hl.innerHTML = [m.from, m.to].map((s) => { const [x, y] = xy(s); return `<rect x="${x}" y="${y}" width="${S}" height="${S}" fill="${HL}"/>`; }).join("");
-      const num = Math.ceil(i / 2);
-      moveEl.textContent = `${num}${i % 2 ? "." : "…"} ${m.san}`;
-      timer = setTimeout(step, m.san.includes("+") || m.captured ? 1300 : 900);
-    };
-    if (reduce) { // no animation: show the final position
-      for (const m of moves) c.move(m.san);
-      moveEl.textContent = `Final position: ${moves.at(-1).san}`;
-      return;
-    }
-    timer = setTimeout(step, 900);
-  };
-  play();
-  return () => clearTimeout(timer);
+  let gi = 0, stop = null;
+  const next = () => { stop = playGame(el, caption, GAMES[gi++ % GAMES.length], { onEnd: next }); };
+  next();
+  return () => stop && stop();
 }
 
 const ICON = { "Mikhail Tal": "♞", "Paul Morphy": "♝", "Magnus Carlsen": "♚", "Tigran Petrosian": "♜", "Bobby Fischer": "♛", "José Raúl Capablanca": "♔" };

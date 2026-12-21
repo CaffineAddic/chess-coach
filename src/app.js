@@ -5,13 +5,16 @@ import { hydratePlayers } from "./player.js";
 import { runAgents, agentsHtml, SPECIALISTS, getQuota, QuotaError, chat } from "./agents.js";
 import { matchStyle, styleHtml, stylePrompt } from "./style.js";
 import { initHero } from "./hero.js";
+import { fetchChessComGames } from "./chesscom.js";
+import { enhanceReport } from "./fx.js";
+import { installFischer } from "./fischer.js";
 
 const $ = (id) => document.getElementById(id);
 let report = null, agentHtml = "", style = null;
 
 function status(html) { $("status").innerHTML = html; }
 
-async function fetchGames(user, max, perfs, onCount) {
+async function fetchLichessGames(user, max, perfs, onCount) {
   const q = new URLSearchParams({ max, evals: "true", clocks: "true", opening: "true", accuracy: "true", division: "true", moves: "true", pgnInJson: "false" });
   if (perfs.length) q.set("perfType", perfs.join(","));
   const res = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(user)}?${q}`, { headers: { Accept: "application/x-ndjson" } });
@@ -34,15 +37,17 @@ async function fetchGames(user, max, perfs, onCount) {
 async function analyse(e) {
   e.preventDefault();
   const user = $("user").value.trim();
-  if (!/^[A-Za-z0-9_-]{2,30}$/.test(user)) { status(`<span class="down">That doesn't look like a Lichess username.</span>`); return; }
+  const src = source(), site = src === "chesscom" ? "Chess.com" : "Lichess";
+  if (!/^[A-Za-z0-9_-]{2,30}$/.test(user)) { status(`<span class="down">That doesn't look like a ${site} username.</span>`); return; }
   const max = Math.min(1000, Math.max(20, +$("max").value || 300));
   const perfs = [...document.querySelectorAll("[name=perf]:checked")].map((x) => x.value);
   const sfGames = Math.min(300, Math.max(0, +$("sf").value || 0));
-  $("go").disabled = true; $("report").innerHTML = ""; $("showcase").hidden = true; $("agents-box").hidden = true; agentHtml = "";
-  history.replaceState(null, "", `?u=${encodeURIComponent(user)}`);
+  $("go").disabled = true; $("report").innerHTML = ""; delete $("report").dataset.fx; $("report").classList.remove("fx-ready"); $("showcase").hidden = true; $("agents-box").hidden = true; agentHtml = "";
+  history.replaceState(null, "", `?u=${encodeURIComponent(user)}${src === "chesscom" ? "&src=chesscom" : ""}`);
   try {
-    status(`Downloading games for <b>${esc(user)}</b>…`);
-    const raw = await fetchGames(user, max, perfs, (n) => status(`Downloading games for <b>${esc(user)}</b>… ${n}`));
+    status(`Downloading ${site} games for <b>${esc(user)}</b>…`);
+    const fetcher = src === "chesscom" ? fetchChessComGames : fetchLichessGames;
+    const raw = await fetcher(user, max, perfs, (n) => status(`Downloading ${site} games for <b>${esc(user)}</b>… ${n}`));
     const games = raw.map((j) => normaliseGame(j, user)).filter(Boolean);
     if (!games.length) throw new Error("No standard games found for that user and these time controls.");
     const todo = games.filter((g) => !g.evals).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, sfGames);
@@ -52,7 +57,8 @@ async function analyse(e) {
       const t0 = Date.now();
       await analyseWithStockfish(todo, { depth: 10, workers, onProgress: (n, t) => {
         const eta = n ? Math.round(((Date.now() - t0) / n) * (t - n) / 1000) : null;
-        status(`${games.length} games downloaded, ${withLichess} already analysed by Lichess. Running Stockfish in your browser on ${t} more: ${n}/${t}${eta != null ? ` (about ${eta}s left)` : ""}`);
+        const done = withLichess ? `, ${withLichess} already analysed by Lichess` : "";
+        status(`${games.length} games downloaded${done}. Running Stockfish in your browser on ${t}${withLichess ? " more" : ""}: ${n}/${t}${eta != null ? ` (about ${fmtDur(eta)} left)` : ""}`);
       } });
     }
     const analysed = games.filter((g) => g.evals);
@@ -64,7 +70,8 @@ async function analyse(e) {
     hydratePlayers($("report"));
     try { style = matchStyle(report.games); $("style-slot").innerHTML = styleHtml(style, { withButton: true }); $("style-explain").addEventListener("click", explainStyle); }
     catch (err) { console.error("style match failed", err); }
-    status(`Done: ${analysed.length} games analysed (${withLichess} by Lichess, ${todo.length} by Stockfish in your browser).`);
+    enhanceReport($("report"));
+    status(`Done: ${analysed.length} games analysed (${withLichess ? `${withLichess} by Lichess, ` : ""}${todo.length} by Stockfish in your browser).`);
     $("agents-box").hidden = false;
     refreshQuota();
     $("download").hidden = false;
@@ -152,9 +159,39 @@ async function download() {
   a.click();
 }
 
+// --- source toggle (Lichess / Chess.com) and time estimate ---
+function source() { return document.querySelector("[name=src]:checked")?.value || "lichess"; }
+function fmtDur(s) { s = Math.max(1, Math.round(s)); return s < 90 ? `${s} s` : `${Math.round(s / 60)} min`; }
+const workersGuess = () => Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+const SECONDS_PER_GAME = 2.2; // depth 10, ~70 positions per game, one worker, typical laptop
+function updateEstimate() {
+  const src = source(), max = Math.min(1000, Math.max(20, +$("max").value || 0)), sf = Math.min(300, Math.max(0, +$("sf").value || 0));
+  const n = src === "chesscom" ? Math.min(max, sf) : sf;
+  const secs = (n * SECONDS_PER_GAME) / workersGuess();
+  $("estimate").innerHTML = n ? `⏱ Stockfish on about <b>${n}</b> games: roughly <b>${fmtDur(secs)}</b> on this device (${workersGuess()} engine thread${workersGuess() > 1 ? "s" : ""}).${src === "lichess" ? " Less if many of the games already have Lichess analysis." : ""}` : "";
+}
+function applySource(first = false) {
+  const cc = source() === "chesscom";
+  $("user-label").textContent = cc ? "Chess.com username" : "Lichess username";
+  $("user").placeholder = cc ? "your Chess.com username" : "your Lichess username";
+  $("sf-label").textContent = cc ? "Games to analyse with Stockfish (all of them)" : "Extra games to analyse with Stockfish";
+  $("slow-label").textContent = cc ? "daily" : "classical";
+  $("src-note").textContent = cc
+    ? "Chess.com games come without engine analysis, so Stockfish analyses every one in your browser. Start with 100–150 games; the most recent ones are used."
+    : "Games Lichess already analysed are used as they are. For the others, Stockfish runs in your browser on the most recent ones.";
+  if (!first) {
+    if (cc) { $("max").value = 150; $("sf").value = 150; } else { $("max").value = 300; $("sf").value = 100; }
+  }
+  updateEstimate();
+}
+document.querySelectorAll("[name=src]").forEach((r) => r.addEventListener("change", () => applySource()));
+["max", "sf"].forEach((id) => $(id).addEventListener("input", updateEstimate));
+
 $("form").addEventListener("submit", analyse);
 $("ask").addEventListener("click", askCoaches);
 $("download").addEventListener("click", download);
-const u = new URLSearchParams(location.search).get("u");
+const qs = new URLSearchParams(location.search), u = qs.get("u");
+if (qs.get("src") === "chesscom") { document.querySelector("[name=src][value=chesscom]").checked = true; applySource(); } else applySource(true);
 if (u) $("user").value = u;
 initHero();
+installFischer();

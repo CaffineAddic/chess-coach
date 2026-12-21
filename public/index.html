@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chess coach for Lichess</title>
+<title>Chess Coach for Lichess and Chess.com</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
-<meta name="description" content="Analyse any Lichess player's games: recurring mistakes, what's improving, openings, and what to train.">
+<meta name="description" content="Chess Coach: analyse any Lichess or Chess.com player's games. Recurring mistakes, what's improving, openings, which chess legend you play like, and what to train.">
 <style id="report-css">
 :root{--bg:#f7f7f5;--surface:#fff;--text:#191919;--text2:#5f5f5f;--grid:#e4e4e0;--border:#deded9;--s1:#257de0;--s2:#f47230;--s3:#00b894;--good:#008a17;--bad:#d03b3b;--accent:#257de0}
 @media (prefers-color-scheme: dark){:root{--bg:#121212;--surface:#1c1c1c;--text:#efefef;--text2:#a0a0a0;--grid:#2f2f2f;--border:#333;--s1:#338ced;--s2:#e76624;--s3:#00a888;--good:#0aac23;--bad:#eb6263;--accent:#338ced}}
@@ -39,7 +39,7 @@ form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1
 label{display:block;font-size:13px;color:var(--text2)}input[type=text],input[type=number],input[type=password],select{width:100%;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
 button{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}button:disabled{opacity:.5;cursor:default}
 button.ghost{background:var(--surface);color:var(--text);border-color:var(--border)}.perfs label{display:inline-block;margin-right:10px;color:var(--text)}
-main{max-width:1180px}#status{margin:14px 0;min-height:1.5em}
+main{max-width:1180px}#status{margin:14px 0;min-height:1.5em}.src-toggle{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--grid);margin-bottom:12px}.src-toggle input{position:absolute;opacity:0;pointer-events:none}.src-toggle span{display:inline-block;padding:6px 16px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600;color:var(--text2);transition:background .2s,color .2s}.src-toggle input:checked+span{background:var(--surface);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.15)}.src-toggle input:focus-visible+span{outline:2px solid var(--accent)}
 .hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,1fr);gap:36px;align-items:center;margin:10px 0 18px;position:relative;z-index:1}
 @media (max-width:860px){.hero{grid-template-columns:1fr}.hero-board-wrap{max-width:420px;margin:0 auto;width:100%}}
 .eyebrow{display:inline-block;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent);padding:4px 12px;border-radius:999px;margin-bottom:14px}
@@ -83,18 +83,19 @@ main{position:relative}main>*{position:relative;z-index:1}
 <div class="floaters" aria-hidden="true"><span>♞</span><span>♛</span><span>♜</span><span>♝</span><span>♚</span><span>♟</span><span>♞</span><span>♝</span></div>
 <section class="hero">
 <div class="hero-text">
-<div class="eyebrow">Free · runs in your browser · powered by Stockfish</div>
+<div class="eyebrow">Chess Coach · Lichess &amp; Chess.com · free · runs in your browser</div>
 <h1 class="hero-title">Find out why you lose.<br><span class="grad">And which legend you play like.</span></h1>
-<p class="hero-lead">Enter a Lichess username. The page downloads your games, grades every move with engine analysis, finds the mistakes you keep making and how they change over time, tells you what to train, and matches your style to a chess superstar.<span class="sample-link"> <a href="/sample">See a sample report</a>.</span></p>
+<p class="hero-lead">Enter a Lichess or Chess.com username. The page downloads your games, grades every move with engine analysis, finds the mistakes you keep making and how they change over time, tells you what to train, and matches your style to a chess superstar.<span class="sample-link"> <a href="/sample">See a sample report</a>.</span></p>
 <div class="card form-card">
+<div class="src-toggle" role="radiogroup" aria-label="Site"><label><input type="radio" name="src" value="lichess" checked><span>Lichess</span></label><label><input type="radio" name="src" value="chesscom"><span>Chess.com</span></label></div>
 <form id="form">
-  <div><label for="user">Lichess username</label><input id="user" type="text" required autocomplete="off" spellcheck="false" placeholder="your Lichess username"></div>
+  <div><label for="user" id="user-label">Lichess username</label><input id="user" type="text" required autocomplete="off" spellcheck="false" placeholder="your Lichess username"></div>
   <div><label for="max">Games to download</label><input id="max" type="number" min="20" max="1000" value="300"></div>
-  <div><label for="sf">Extra games to analyse with Stockfish</label><input id="sf" type="number" min="0" max="300" value="100"></div>
-  <div class="perfs"><label>Time controls</label><label><input type="checkbox" name="perf" value="bullet"> bullet</label><label><input type="checkbox" name="perf" value="blitz" checked> blitz</label><label><input type="checkbox" name="perf" value="rapid" checked> rapid</label><label><input type="checkbox" name="perf" value="classical" checked> classical</label></div>
+  <div><label for="sf" id="sf-label">Extra games to analyse with Stockfish</label><input id="sf" type="number" min="0" max="300" value="100"></div>
+  <div class="perfs"><label>Time controls</label><label><input type="checkbox" name="perf" value="bullet"> bullet</label><label><input type="checkbox" name="perf" value="blitz" checked> blitz</label><label><input type="checkbox" name="perf" value="rapid" checked> rapid</label><label><input type="checkbox" name="perf" value="classical" checked> <span id="slow-label">classical</span></label></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="go" type="submit">Analyse</button><button id="download" class="ghost" type="button" hidden>Download report</button></div>
 </form>
-<div class="sub small" style="margin-top:8px">Games Lichess already analysed are used as they are. For the others, Stockfish runs in your browser on the most recent ones (about 1 second per game on a laptop).</div>
+<div class="sub small" style="margin-top:8px" id="src-note">Games Lichess already analysed are used as they are. For the others, Stockfish runs in your browser on the most recent ones.</div><div class="small" style="margin-top:4px" id="estimate"></div>
 </div>
 <div class="feats"><span>♟ Every move graded</span><span>⚡ Recurring blunders</span><span>📈 Progress over time</span><span>🏆 Legend match</span><span>🤖 AI coaches</span></div>
 </div>
@@ -110,7 +111,7 @@ main{position:relative}main>*{position:relative;z-index:1}
 </div>
 <div id="report"></div>
 <section id="showcase" class="showcase"></section>
-<footer>Uses the public Lichess API and Stockfish (GPL-3.0, <a href="https://github.com/nmrugg/stockfish.js">stockfish.js</a>). Grading follows Lichess's win-chance formula.</footer>
+<footer>Uses the public Lichess and Chess.com APIs and Stockfish (GPL-3.0, <a href="https://github.com/nmrugg/stockfish.js">stockfish.js</a>). Grading follows Lichess's win-chance formula.</footer>
 </main>
 <script type="module" src="/app.js"></script>
 </body></html>

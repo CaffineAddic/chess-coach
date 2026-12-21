@@ -1,13 +1,14 @@
-# Lichess coach
+# Chess Coach
 
-Type a Lichess username and get a full coaching report on that player's games:
+**Chess Coach for Lichess and Chess.com.** Type a username from either site and get an animated coaching report on that player's games:
 
-- **Every move graded** with engine analysis (Lichess's own analysis where it exists, Stockfish 19 in your browser for the rest), using Lichess's win-chance formula.
+- **Every move graded** with engine analysis, using Lichess's win-chance formula. Lichess games use Lichess's own analysis where it exists. Chess.com games, and any other unanalysed games, are analysed by Stockfish 19 in your browser.
 - **Recurring mistakes** tagged by tactical pattern: hanging pieces, missed free material, forks, pins, missed and allowed mates.
 - **Progress over time**: each pattern tracked across chronological blocks of games, marked fixed, improving, steady, worsening or new.
 - **Openings**: results per opening, where in your main lines the first mistake usually comes, recurring problem positions with the better move, and new openings to try. Every line is a clickable board.
 - **Famous-player style match**: five style traits (attack, sacrifices, open positions, endgame play, solidity) measured from your games and matched against 16 legends, from Morphy and Tal to Petrosian and Carlsen.
 - **AI coaches** (optional): three specialists (openings, tactics, endgame and clock) and a head coach write a prioritised report and a 7-day training plan.
+- **Built to grab attention**: the report opens with your three biggest leaks, numbers count up, charts draw in as you scroll, critical weaknesses glow, and improvements get "fixed" badges. All motion is turned off for visitors who prefer reduced motion.
 
 All of the analysis runs in the browser. The only server part is a small Cloudflare Worker that serves the page and forwards the AI coach's requests to the model you choose.
 
@@ -16,14 +17,14 @@ All of the analysis runs in the browser. The only server part is a small Cloudfl
 You need Node.js 20+ and a Cloudflare account (the free plan is enough).
 
 ```bash
-git clone https://github.com/CaffineAddic/lichess-coach.git
-cd lichess-coach
+git clone https://github.com/CaffineAddic/chess-coach.git
+cd chess-coach
 npm install
 npx wrangler login
 npm run deploy        # builds into public/ and deploys the Worker
 ```
 
-Wrangler prints the URL (`https://lichess-coach.<your-subdomain>.workers.dev`). To use your own domain, add a `routes` entry in `wrangler.jsonc` (there's a commented example).
+Wrangler prints the URL (`https://chess-coach.<your-subdomain>.workers.dev`). To use your own domain, add a `routes` entry in `wrangler.jsonc` (there's a commented example).
 
 Local development: `npm run dev`, then open http://localhost:8787.
 
@@ -81,20 +82,72 @@ With `anthropic` and `openai`, the site is open to anyone who finds it, and ever
 
 ## How it works
 
-```
-Browser                                                     Worker (worker/)
-───────                                                     ────────────────
-Lichess API ─► src/analysis.js  grade moves, tag patterns,   /api/coach/chat ─► providers.js
-               timeline, openings, suggestions                │                  ├─ Workers AI
-Stockfish WASM (src/engine.js) for unanalysed games          │                  ├─ Anthropic
-src/style.js   style traits + famous-player match            │                  └─ OpenAI-compatible
-src/report.js  HTML report with clickable boards             │
-src/agents.js  3 specialists + head coach ───────────────────┘  UsageMeter (Durable Object): daily cap
-src/hero.js    homepage animation and legend showcase
+### Analysis pipeline (in the browser)
+
+```mermaid
+flowchart LR
+    U([Username]) --> SRC{Site}
+    SRC -- Lichess --> API[Lichess API<br/>games, clocks,<br/>openings, evals]
+    SRC -- Chess.com --> CC[Chess.com API<br/>monthly archives,<br/>PGN to Lichess shape]
+    API --> Q{Engine<br/>evals?}
+    CC --> Q
+    Q -- yes --> G
+    Q -- no --> SF[Stockfish 19<br/>WASM workers]
+    SF --> G[Grade moves<br/>win-% drop]
+    G --> T[Tactical tags]
+    G --> TL[Temporal model<br/>blocks, early vs recent,<br/>weighted now]
+    T --> TL
+    TL --> OP[Openings<br/>deep dive]
+    G --> ST[Style traits] --> SM[Legend match]
+    TL --> R([Animated report])
+    OP --> R
+    SM --> R
 ```
 
+### Agent structure
+
+```mermaid
+flowchart TB
+    subgraph B [Browser]
+        direction TB
+        S[Analysed games<br/>stats, timeline, openings,<br/>errors, clock, style] --> P1[Openings pack]
+        S --> P2[Tactics pack]
+        S --> P3[Endgame and clock pack]
+        P1 --> A1[Openings<br/>specialist]
+        P2 --> A2[Tactics<br/>specialist]
+        P3 --> A3[Endgame and clock<br/>specialist]
+        A1 -- JSON findings --> HC[Head coach]
+        A2 -- JSON findings --> HC
+        A3 -- JSON findings --> HC
+        HC --> OUT([Coach's report<br/>priorities, new openings,<br/>7-day plan])
+        SM[Legend match] -.-> EX[Style explainer]
+    end
+    subgraph W [Cloudflare Worker: /api/coach/chat]
+        direction LR
+        M[UsageMeter<br/>reserve estimate,<br/>settle real usage,<br/>daily cap] --> PS{AI_PROVIDER}
+        PS -- workers-ai --> W1[Workers AI<br/>gpt-oss-120b]
+        PS -- anthropic --> W2[Claude<br/>Anthropic API]
+        PS -- openai --> W3[OpenAI-compatible<br/>API]
+    end
+    A1 & A2 & A3 & HC & EX <==> M
+```
+
+SVG copies of both diagrams are in [`docs/`](docs/). The [technical report](docs/technical-report.md) ([PDF](docs/technical-report.pdf), [LaTeX](docs/technical-report.tex)) explains the design, the grading and temporal model, the style-match method, the agents, the cost caps and the limitations.
+
+| Piece | File |
+|---|---|
+| Lichess and Chess.com download, Chess.com PGN to Lichess shape | `src/app.js`, `src/chesscom.js` |
+| Stockfish WASM worker pool | `src/engine.js` |
+| Grading, tactical tags, temporal model, openings | `src/analysis.js` |
+| Style traits and famous-player match | `src/style.js` |
+| Report HTML, clickable boards, animations | `src/report.js`, `src/player.js`, `src/fx.js` |
+| Agents: evidence packs, prompts, JSON workflow | `src/agents.js` |
+| Homepage animation and legend showcase | `src/hero.js`, `src/animboard.js` |
+| Worker: metering, providers, Chess.com proxy | `worker/index.js`, `worker/providers.js` |
+
 - `build.sh` bundles `src/` with esbuild into `public/app.js` and `public/player.js`, and copies the Stockfish engine into `public/engine/`.
-- The "Download report" button saves a self-contained HTML file whose boards still work offline.
+- The "Download report" button saves a self-contained HTML file whose boards and animations still work offline.
+- The page asks Chess.com's public API directly first. If the browser can't reach it (for example because of CORS), it falls back to the Worker's `/api/chesscom` proxy, which only accepts Chess.com player-archive URLs and caches them for 10 minutes.
 - If you put a report at `public/sample.html`, the homepage links to it as a sample. Without one, the links are hidden.
 
 ## Python version
@@ -107,4 +160,4 @@ src/hero.js    homepage animation and legend showcase
 
 ## Licence
 
-MIT for this project's code (see `LICENSE`). The Stockfish engine that `build.sh` copies from the `stockfish` npm package is GPL-3.0, and its licence ships with it in `public/engine/COPYING.txt`. Game data comes from the public [Lichess API](https://lichess.org/api). The homepage replays famous 19th- and early-20th-century games, which are in the public domain.
+MIT for this project's code (see `LICENSE`). The Stockfish engine that `build.sh` copies from the `stockfish` npm package is GPL-3.0, and its licence ships with it in `public/engine/COPYING.txt`. Game data comes from the public [Lichess API](https://lichess.org/api) and the [Chess.com Published-Data API](https://www.chess.com/news/view/published-data-api). Chess Coach isn't affiliated with Lichess or Chess.com. The homepage replays famous 19th- and early-20th-century games, which are in the public domain.
