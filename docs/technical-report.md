@@ -2,7 +2,7 @@
 
 *Browser-side analysis of Lichess and Chess.com games, temporal error modelling, a famous-player style match and a provider-agnostic multi-agent coach.* CaffineAddic, December 2026. Also available as [PDF](technical-report.pdf) and [LaTeX](technical-report.tex).
 
-**Abstract.** Chess Coach turns a Lichess or Chess.com username into a coaching report. All game analysis runs in the browser: it downloads the player's games from the public Lichess or Chess.com API, evaluates unanalysed games with Stockfish compiled to WebAssembly, grades every move by its drop in win probability, tags the tactical pattern behind each error, and tracks how every pattern changes over time. A deterministic style model places the player on five traits and matches them to sixteen hand-written profiles of famous players. An optional team of language-model agents (three specialists and a head coach) turns the evidence into prioritised advice and a training plan. The only server component is a small Cloudflare Worker. It forwards model calls to Workers AI, Anthropic or any OpenAI-compatible API, and a Durable Object enforces a daily spending cap. This report describes the design, the algorithms, the cost controls and the known limitations.
+**Abstract.** Chess Coach turns a Lichess or Chess.com username into a coaching report. All game analysis runs in the browser: it downloads the player's games from the public Lichess or Chess.com API, evaluates unanalysed games with Stockfish compiled to WebAssembly, grades every move by its drop in win probability, tags the tactical pattern behind each error, and tracks how every pattern changes over time. A deterministic style model measures 24 habits, compares them with what is normal at the player’s rating, and matches them to sixteen famous players whose profiles are measured from their own games. An optional team of language-model agents (three specialists and a head coach) turns the evidence into prioritised advice and a training plan. The only server component is a small Cloudflare Worker. It forwards model calls to Workers AI, Anthropic or any OpenAI-compatible API, and a Durable Object enforces a daily spending cap. This report describes the design, the algorithms, the cost controls and the known limitations.
 
 ## Goals and design principles
 
@@ -36,7 +36,7 @@ Figure 1 shows the analysis pipeline and Figure 2 shows the agent structure.
 
 - `src/engine.js`: a pool of Stockfish 19 (lite, single-threaded WASM) Web Workers. It uses up to four workers, or the core count minus one if that is smaller.
 
-- `src/style.js`: style traits and the famous-player match.
+- `src/style.js`: the habits and the famous-player match.
 
 - `src/agents.js`: evidence packs, prompts, JSON parsing and the specialist and head-coach workflow.
 
@@ -111,25 +111,46 @@ Openings are grouped by family and colour, with the score, the recency-weighted 
 
 ## Famous-player style match
 
-### Traits
+### Habits
 
-Five traits are computed from the player’s own moves and mapped to $[0,1]$ by linear scaling $s(x; a, b) = \operatorname{clip}\big((x-a)/(b-a), 0, 1\big)$. Each trait is the mean of its available components.
+Each game of at least 15 moves becomes 24 numbers in four parts. They need no engine and describe how someone plays, not how well.
 
-<div class="center">
-
-| Trait          | Components (scaling range)                                                                                                                                                                                                             |
-|:---------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Attack         | share of moves that are captures or checks (0.24–0.40); share of games with opposite-side castling (0–0.30); pawn pushes toward the enemy king between plies 10 and 60, per game (0–2.5)                                               |
-| Sacrifices     | sound sacrifices per game (0–0.6): a non-endgame move with $\Delta < 5$ after which the player is at least 2 points of material down after the reply and still 6 plies later; share of gambit openings that were not declined (0–0.30) |
-| Open positions | share of 1.e4 as White (0–1); …e5 or …c5 against 1.e4 (0.2–1); dynamic King’s Indian, Benoni or …e5 set-ups against 1.d4 (0–0.8)                                                                                                       |
-| Endgame play   | share of games that reach an endgame (0.2–0.8); average game length (55–110 plies); queens traded by ply 40 (0.05–0.35)                                                                                                                |
-| Solidity       | draw share (0–0.12); save rate from lost positions (0.10–0.45); one minus scaled blunders per game (0.3–2.0)                                                                                                                           |
-
-</div>
+| Part | Habits |
+|---|---|
+| Opening | pawns down by move 10; share of 1.e4; early queen moves; fianchetto; castling by move 10; how far the pawns are advanced |
+| Attack | queenside castling; kings on opposite wings; pawns pushed at the enemy king; piece pressure around the enemy king; pieces in the enemy half; checks per move |
+| Defence | pressure allowed around the own king; pieces guarding it; pawns still in front of it; backward piece moves; king moves |
+| Trades and endings | captures per move; captures left on the board; early queen trades; pieces left at move 20; games that reach an endgame; game length; bishop pair |
 
 ### Matching
 
-Each of the sixteen players (Tal, Morphy, Alekhine, Shirov, Kasparov, Nakamura, Fischer, Anand, Spassky, Botvinnik, Capablanca, Rubinstein, Karpov, Petrosian, Kramnik and Carlsen) has a hand-written profile $p \in [0,1]^5$, based on how they are commonly described. For the player’s traits $t$: $$\text{sim}(t,p) = \tfrac12\Big(1 - \tfrac{\lVert t-p\rVert_2}{\sqrt5}\Big) + \tfrac12\cdot\frac{1+\cos\big(t-\tfrac12\mathbf 1,\; p-\tfrac12\mathbf 1\big)}{2}.$$ The first term rewards closeness. The second rewards direction: it compares the two profiles measured from the midpoint. Distance alone sent almost every club player to “universal” profiles such as Spassky or Anand, because club traits cluster near the middle. The cosine term lets the player’s most distinctive traits decide the match. The report shows the top match, the runner-up, per-trait bars, and an optional short AI explanation. The explanation’s prompt forbids naming specific games or tournaments, which models tend to invent.
+Raw habits can't be compared across levels: a 1200 player castles later and loses more pieces than any world champion. So each player is described by how unusual they are among their own kind. For habit $k$ with player average $\bar x_k$ and squared standard error $e_k^2$,
+
+$$z_k = \operatorname{clip}\Big(\frac{\bar x_k-\mu_k}{\sigma_k}\cdot\frac{\sigma_k^2}{\sigma_k^2+e_k^2},\,-3,\,3\Big).$$
+
+The second factor pulls habits with little evidence toward zero. For the user, $\mu$ is the average at their own rating and speed, interpolated between bands from 700 to 2300 that were measured on 43 902 random Lichess games from November 2026. The spread $\sigma$ between players comes from 90 rapid players around 1200, with sampling noise removed. For a legend, $\mu$ is the median and $\sigma$ the spread over the sixteen legends (Morphy, Lasker, Capablanca, Alekhine, Botvinnik, Tal, Petrosian, Spassky, Fischer, Karpov, Kasparov, Judit Polgar, Anand, Kramnik, Carlsen and Nakamura), measured on up to 500 of their games each.
+
+Within each part the similarity of user $z$ and legend $y$ is a cosine in the metric $M=(C+I)^{-1}$, where $C$ is the legends' covariance, so that overlapping habits are not counted twice:
+
+$$\text{sim}(z,y)=\frac{z^\top M y}{\sqrt{z^\top M z}\,\sqrt{y^\top M y}}.$$
+
+The overall match is the average of the four parts, so one extreme opening habit cannot decide it alone. The user's games are redrawn at random 300 times. If the top legend wins less than 70% of the redraws, the report names two. If the similarity is below 0.3, it says that nobody fits.
+
+### Validation
+
+Profiles were built from part of each legend's games and tested on games left out, 25 times. Guessing would be right 6% of the time.
+
+| Test | Right legend first | In the top 3 |
+|---|---|---|
+| Overall, 40 games | 62% | 86% |
+| Overall, 100 games | 78% | 96% |
+| Overall, 200 games | 89% | 98% |
+| Opening only, 200 games | 67% | 92% |
+| Attack only, 200 games | 43% | 73% |
+| Defence only, 200 games | 57% | 83% |
+| Trades and endings only, 200 games | 65% | 89% |
+
+This shows that the profiles are distinct. It does not prove that an amateur plays like a given legend, because there is no right answer to test against. Among 45 club players around 1200, no legend took more than 7 of the matches, and the nearest legend typically scored 0.44. An optional short AI explanation is given the measured numbers and may not name specific games or tournaments, which models tend to invent.
 
 ## Multi-agent coach
 
@@ -187,9 +208,9 @@ Game data goes from Lichess or Chess.com straight to the browser, or through the
 
 - **Heuristic tags.** Tactical tags look one ply deep. Deeper combinations, zwischenzugs and positional errors stay untagged.
 
-- **Hand-written style profiles.** The player profiles and scaling ranges are informed judgement, not fitted to the players’ games, and the similarity scores are only relative. A data-driven version would compute the same traits from the famous players’ games and from a club-level population.
+- **Style match.** Speed is left out because old games have no clock times, so Anand's and Nakamura's pace is invisible. Sacrifices are left out because in most amateur games a lost piece is an accident. Openings shape everything that follows, so part of a match is opening choice.
 
-- **Rating confounding.** Solidity uses blunder rates, which depend mostly on rating. Comparing club players with world champions on that axis measures level as much as style.
+- **Ratings.** The spread between players was measured around 1200 and is used at every rating. Chess.com ratings are shifted by 250 points to compare with Lichess, which is a rough guess.
 
 - **Model reliability.** The coaches’ advice depends on the model following instructions. Prompts demand evidence and links, and answers are validated as JSON, but a model can still misread numbers or invent details.
 
@@ -203,4 +224,4 @@ Game data goes from Lichess or Chess.com straight to the browser, or through the
 
 ## Reproducibility
 
-`npm install && npm run deploy` builds and deploys everything. `wrangler.test.jsonc` with `AI_TEST_URL` runs the Worker against a mock model. The `python/` directory has an earlier command-line implementation of the same analysis with native Stockfish, plus a Claude agent team with tool access to the data.
+`npm install && npm run deploy` builds and deploys everything. `wrangler.test.jsonc` with `AI_TEST_URL` runs the Worker against a mock model. The `python/` directory has an earlier command-line implementation of the same analysis with native Stockfish, plus a Claude agent team with tool access to the data. `python/legend_match/` builds and validates the legend profiles; it and `src/style.js` give identical habits on 500 test games.

@@ -68,7 +68,7 @@ async function analyse(e) {
     report = buildReport(games, user);
     $("report").innerHTML = renderReport(report);
     hydratePlayers($("report"));
-    try { style = matchStyle(report.games); $("style-slot").innerHTML = styleHtml(style, { withButton: true }); $("style-explain").addEventListener("click", explainStyle); }
+    try { style = matchStyle(games); $("style-slot").innerHTML = styleHtml(style, { withButton: true }); $("style-explain")?.addEventListener("click", explainStyle); }
     catch (err) { console.error("style match failed", err); }
     enhanceReport($("report"));
     status(`Done: ${analysed.length} games analysed (${withLichess ? `${withLichess} by Lichess, ` : ""}${todo.length} by Stockfish in your browser).`);

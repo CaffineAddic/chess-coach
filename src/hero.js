@@ -1,7 +1,7 @@
 // Homepage hero: a board that replays famous games with sliding pieces,
-// and the "Which legend do you play like?" showcase built from the style profiles.
+// and the "Which legend do you play like?" showcase built from the measured profiles.
 import { playGame } from "./animboard.js";
-import { PLAYERS, TRAITS } from "./style.js";
+import { PLAYERS, cardBars, cardFacts } from "./style.js";
 import { esc } from "./report.js";
 
 const GAMES = [
@@ -21,22 +21,13 @@ function startBoard(el, caption) {
 }
 
 const ICON = { "Mikhail Tal": "♞", "Paul Morphy": "♝", "Magnus Carlsen": "♚", "Tigran Petrosian": "♜", "Bobby Fischer": "♛", "José Raúl Capablanca": "♔" };
-const TEASE = {
-  "Mikhail Tal": ["Sacrifices a piece in 1 game in 3", "Opposite-side castling, pawns flying", "Opponents run out of clock calculating"],
-  "Paul Morphy": ["1.e4 and every piece out by move 10", "Attacks before the king has castled", "Short, brilliant wins"],
-  "Magnus Carlsen": ["Plays on in 'dead equal' endgames", "Queens off early, then squeezes", "Long games, few blunders"],
-  "Tigran Petrosian": ["Spots the threat before it exists", "Saves bad positions others resign", "Draws more than most, loses rarely"],
-  "Bobby Fischer": ["1.e4 — best by test", "Clear plans, clean conversions", "Reaches endgames a pawn up"],
-  "José Raúl Capablanca": ["Simple moves that just work", "Trades into won endgames", "Hardly ever blunders"],
-};
-
 function showcase(root) {
   const pick = Object.keys(ICON).map((n) => PLAYERS.find((p) => p.name === n)).filter(Boolean);
-  root.innerHTML = `<h2 class="show-h">Which chess legend do you play like?</h2><div class="sub show-sub">Your report measures five style traits from your own games and matches you against ${PLAYERS.length} world-class players, from Morphy and Tal to Petrosian and Carlsen. A few of the profiles:</div>`
+  root.innerHTML = `<h2 class="show-h">Which chess legend do you play like?</h2><div class="sub show-sub">Your report measures 24 habits in your own games, compares them with what is normal at your rating, and finds which of ${PLAYERS.length} legends is unusual in the same ways: overall, and separately in the opening, in attack, in defence and in endings. Every profile is measured from up to 500 of their real games. A few of them:</div>`
     + `<div class="legends">${pick.map((p) => `<div class="legend-card"><div class="lg-top"><span class="lg-icon">${ICON[p.name]}</span><div><h3>${esc(p.name)}</h3><div class="sub small">${esc(p.blurb[0].toUpperCase() + p.blurb.slice(1))}.</div></div></div>`
-      + `<ul class="lg-tease">${TEASE[p.name].map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
-      + `<div class="lg-traits">${TRAITS.map(([, lab], i) => `<div class="lg-tr"><span>${esc(lab)}</span><div><i style="--w:${Math.round(p.t[i] * 100)}%"></i></div></div>`).join("")}</div></div>`).join("")}</div>`
-    + `<div class="sample-match sample-link"><div class="sm-badge">Sample result</div><div><b>“You play most like Alexander Alekhine (69% match).”</b> <span class="sub">Runner-up: Alexei Shirov. Strong on sacrifices, open to gambits, room to grow in direct attack.</span> <a href="/sample">See the full sample report →</a></div></div>`;
+      + `<ul class="lg-tease">${cardFacts(p).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
+      + `<div class="lg-traits">${cardBars(p).map(([lab, w]) => `<div class="lg-tr"><span>${esc(lab)}</span><div><i style="--w:${w}%"></i></div></div>`).join("")}</div></div>`).join("")}</div>`
+    + `<div class="sample-match sample-link"><div class="sm-badge">Sample result</div><div><b>“You attack like Alekhine and defend like Lasker. Overall you play most like Bobby Fischer.”</b> <a href="/sample">See the full sample report →</a></div></div>`;
   const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 }) : null;
   root.querySelectorAll(".legend-card").forEach((c, i) => { c.style.transitionDelay = `${i * 70}ms`; io ? io.observe(c) : c.classList.add("in"); });
 }
