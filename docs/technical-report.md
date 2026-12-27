@@ -68,6 +68,14 @@ A game with Lichess’s own analysis uses those evaluations as they are. The mos
 
 Evaluations are converted to Lichess’s win probability (in percent) from the mover’s side: $$W(c) = 50 + 50\left(\frac{2}{1+e^{-0.00368208\,c}} - 1\right),$$ where $c$ is the evaluation in centipawns, clamped to the mate range. The drop $\Delta = W_\text{before} - W_\text{after}$ grades each of the player’s moves as an inaccuracy ($\Delta \ge 5$), a mistake ($\Delta \ge 10$) or a blunder ($\Delta \ge 15$). Move accuracy follows Lichess’s published curve, $A = 103.1668\,e^{-0.04354\,\Delta} - 2.1669$, clipped to $[0,100]$. Game accuracy combines a volatility-weighted mean with a harmonic mean, as Lichess does. Moves are split into opening, middlegame and endgame using Lichess’s division where it is given, and a material and development heuristic otherwise. A move counts as made in time trouble when the clock is below $\max(10\%$ of the base time$,\,10\,\text{s})$.
 
+### Playing level
+
+Each analysed rapid or blitz game with at least ten own moves also gets a level, shown as "you played like a 1600". Rating is regressed on accuracy and $\log(\text{ACPL}+5)$ over 100 540 player-games from the Lichess open database (September to November 2026), which gives one quality score $q$ per game. The median of $q$ is then fitted as
+
+$$q = k_0 + k_1\,\text{rating} + k_2\log(\text{moves}) + k_3\,\text{score},$$
+
+and solved for the rating. Including the result matters, because winners look more accurate than losers of the same strength. In rapid the medians come out close to the truth (1243 for players rated 1200, 1622 for 1600, 1915 for 2000), but one game says little: its correlation with rating is 0.34, and half of a 1200 player's games land between 563 and 1899. The stories therefore show the level over the last 100 games beside the latest one. Levels are cut off at 600 and 2600. The code is in `src/level.js` and `python/level/`.
+
 ### Tactical tagging
 
 Each mistake and blunder is checked against the engine’s best move and the opponent’s reply:

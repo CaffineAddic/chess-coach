@@ -6,7 +6,7 @@
 - **Recurring mistakes** tagged by tactical pattern: hanging pieces, missed free material, forks, pins, missed and allowed mates.
 - **Progress over time**: each pattern tracked across chronological blocks of games, marked fixed, improving, steady, worsening or new.
 - **Openings**: results per opening, where in your main lines the first mistake usually comes, recurring problem positions with the better move, and new openings to try. Every line is a clickable board.
-- **Your story**: full-screen slides you tap through, like stories on a phone. Who you attack and defend like, your best win, greatest escape, most expensive move, what to fix first, and a poster to save or share.
+- **Your story**: full-screen slides you tap through, like stories on a phone. Who you attack and defend like, what rating you played like, your best win, greatest escape, most expensive move, what to fix first, and a poster to save or share.
 - **Which legend you play like**: 24 habits measured from your games, compared with what is normal at your rating, and matched against 16 legends whose profiles come from their own games. You get an overall match and separate ones for the opening, attack, defence and endings, with how sure it is. In tests it recognises a legend from 200 unseen games 89% of the time (guessing: 6%).
 - **AI coaches** (optional): three specialists (openings, tactics, endgame and clock) and a head coach write a prioritised report and a 7-day training plan.
 - **Built to grab attention**: the report opens with your three biggest leaks, numbers count up, charts draw in as you scroll, critical weaknesses glow, and improvements get "fixed" badges. All motion is turned off for visitors who prefer reduced motion.
@@ -142,6 +142,7 @@ SVG copies of both diagrams are in [`docs/`](docs/). The [technical report](docs
 | Grading, tactical tags, temporal model, openings | `src/analysis.js` |
 | Legend match: habits and matching | `src/style.js` |
 | Colours, portraits, legend result and style chart | `src/look.js` |
+| "You played like a 1600" | `src/level.js`, fitted by `python/level/` |
 | Story slides and the poster | `src/stories.js`, with the moments picked in `src/facts.js` |
 | Legend photos and fonts | `public/legends/` (see its `CREDITS.md`), `public/fonts/` |
 | Measured legend and rating profiles | `src/legends.json`, built by `python/legend_match/` |

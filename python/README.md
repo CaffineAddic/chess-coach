@@ -2,7 +2,7 @@
 
 Analyses a Lichess player's games and writes one self-contained HTML report: where they lose points, which tactical patterns keep costing them, which openings work, what is getting better, and what to train.
 
-For "which legend do you play like", see [`legend_match/`](legend_match/).
+For "which legend do you play like", see [`legend_match/`](legend_match/). For "you played like a 1600", see [`level/`](level/).
 
 Entry points:
 

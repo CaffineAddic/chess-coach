@@ -4,6 +4,7 @@ import { esc } from "./report.js";
 import { boardSvg } from "./board.js";
 import { PLAYERS, WHAT, shared, say, fmt, last, partName } from "./style.js";
 import { INK, RED, COBALT, ICE, LILAC, MINT, LOOK, LOOK_CSS, colour, portrait, photoUrl, fingerprint, partWhy, partLabel, verdict, fitBig } from "./look.js";
+import { levelText, levelNote, LOW, HIGH } from "./level.js";
 
 const CSS = LOOK_CSS + `
 .st-veil{position:fixed;inset:0;z-index:9000;background:rgba(5,8,26,.94);display:grid;place-items:center;font-family:"Familjen Grotesk",system-ui,sans-serif}
@@ -33,6 +34,7 @@ const CSS = LOOK_CSS + `
 .st-s.go>*{animation:st-in .55s cubic-bezier(.2,.8,.2,1) both}.st-s.go>:nth-child(2){animation-delay:.09s}.st-s.go>:nth-child(3){animation-delay:.18s}.st-s.go>:nth-child(4){animation-delay:.27s}.st-s.go>:nth-child(n+5){animation-delay:.36s}
 @keyframes st-in{from{opacity:0;transform:translateY(26px)}}
 .st-s.go .st-line path{animation:st-draw 1.4s .3s ease-out both}@keyframes st-draw{from{clip-path:inset(-10% 100% -10% 0)}to{clip-path:inset(-10% -5% -10% 0)}}
+.st-lv{display:grid;gap:1.6cqw}.st-lv>div{position:relative;display:flex;justify-content:space-between;align-items:center;padding:0 3cqw;height:8.4cqw;font-size:max(13px,3.7cqw)}.st-lv i{position:absolute;inset:0 auto 0 0;background:#fff;opacity:.45;border-radius:6px}.st-lv span,.st-lv b{position:relative;white-space:nowrap}
 .st-hide{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.st-s.go>*{animation:none}.st-s.go .st-line path{animation:none}}
 `;
@@ -50,6 +52,10 @@ export function buildSlides({ user, match, facts: f, leak, genius }) {
   const m = match && !match.tooFew ? match : null, by = (k) => m.parts.find((p) => p.key === k);
   add("start", "Your story", RED, INK, `<p class="k">${esc(user)}</p><div class="st-fill"></div><div class="lv-big x">${fig(f.n)}</div><div class="lv-big">games.<br>One story.</div><div class="st-gap"></div><p>${nice(f.from)} to ${nice(f.to)}. You made ${fig(f.moves)} moves and won ${fig(f.wins)} games${f.mates ? `, ${fig(f.mates)} of them by checkmate` : ""}.</p>`, 6, "♞");
   if (f.rating) add("rating", "Rating", COBALT, "#fff", `<p class="k">Your ${esc(f.speed)} rating</p><div class="st-fill"></div><div class="lv-big x">${f.rating}</div><div class="st-gap"></div>${f.line.length > 3 ? spark(f.line) : ""}<div class="st-gap"></div><p>${f.gain > 0 ? `Up ${f.gain} points since ${nice(f.from)}.` : f.gain < 0 ? `Down ${-f.gain} points since ${nice(f.from)}.` : "Level with where you started."} ${f.peak > f.rating ? `Your best in these games is ${f.peak}.` : "That is your best in these games."}</p>`, 6, String(f.rating));
+  if (f.level) {
+    const l = f.level, x = l.last.at(-1), w = (n) => 12 + (88 * (n - LOW)) / (HIGH - LOW);
+    add("level", "Your level", MINT, INK, `<p class="k">In your latest game you played like a</p><div class="lv-big x">${levelText(x.level)}</div><p>${f.rating ? `That's ${levelNote(x.level, f.rating)}. ` : ""}Your last ${l.n} games together look like a ${levelText(l.usual)}.</p><div class="st-fill"></div><div class="st-lv">${l.last.map((g, i) => `<div><i style="width:${w(g.level)}%${i === l.last.length - 1 ? ";opacity:1" : ""}"></i><span>${esc(g.opp)}, ${g.score === 1 ? "won" : g.score === 0 ? "lost" : "drew"}</span><b>${levelText(g.level)}</b></div>`).join("")}</div><div class="st-gap"></div>${l.best ? `<p>Your best was against ${esc(l.best.opp)} on ${nice(l.best.date)}: ${levelText(l.best.level)}, with ${l.best.accuracy}% accuracy.</p>` : ""}`, 9, x.level >= HIGH || x.level <= LOW ? "★" : String(x.level));
+  }
   if (m) {
     for (const k of ["attack", "defence"]) { const p = by(k), n = p.ranked[0].name; add(k, k === "attack" ? "Attack" : "Defence", colour(n), INK, `<p class="k">${partLabel(p)}</p><div class="lv-big${partName(p).length > 9 ? " m" : ""}">${esc(partName(p))}</div><div class="st-gap"></div><div class="bleed cut">${portrait(n)}</div><p>${esc(partWhy(m, p))}</p>`, 6, portrait(n)); }
     const half = (p) => `<div style="--c:${colour(p.ranked[0].name)}">${portrait(p.ranked[0].name)}<div class="cap"><b>${partLabel(p)}</b><div class="lv-big">${esc(last(p.ranked[0]))}</div><p>${esc(partWhy(m, p))}</p></div></div>`;

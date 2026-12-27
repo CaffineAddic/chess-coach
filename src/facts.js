@@ -1,6 +1,7 @@
 // The moments the stories are made of: best win, biggest comeback, costliest move, best opening and so on.
 // Works on normalised games (see normaliseGame) and only needs their evaluations for the last three.
 import { winPct } from "./analysis.js";
+import { gameLevel } from "./level.js";
 
 const main = (xs) => { const n = {}; for (const x of xs) n[x] = (n[x] || 0) + 1; return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0]; };
 const moment = (g, ply) => ({ id: g.id, white: g.white, date: g.date.slice(0, 10), opp: g.opponent, oppRating: g.oppRating, rating: g.rating, score: g.score, no: `${(ply + 1) >> 1}${ply % 2 ? "." : "…"}`, ply });
@@ -28,6 +29,14 @@ export function buildFacts(all) {
   }
   if (low && low.w < 15) f.comeback = { ...moment(low.g, low.i + 1), low: Math.max(1, Math.round(low.w)), fen: low.g.fens[low.i + 1] || low.g.finalFen, last: low.g.ucis[low.i], end: low.g.sans.at(-1).endsWith("#") ? "checkmate" : "resignation" };
   if (cost && cost.d >= 20) f.costly = { ...moment(cost.g, cost.i + 1), san: cost.g.sans[cost.i], uci: cost.g.ucis[cost.i], best: cost.g.best[cost.i], fen: cost.g.fens[cost.i], from: Math.round(cost.from), to: Math.max(0, Math.round(cost.to)) };
+
+  // How strong each game looked. One game swings a lot, so the usual level is the median of the last hundred.
+  const lv = games.map((g) => [g, gameLevel(g)]).filter(([, l]) => l), mid = lv.slice(-100).map(([, l]) => l.level).sort((a, b) => a - b);
+  if (lv.length >= 10) {
+    const top = lv.filter(([g]) => g.sans.length >= 40).reduce((a, b) => (!a || b[1].level > a[1].level || (b[1].level === a[1].level && b[1].accuracy > a[1].accuracy) ? b : a), null);
+    f.level = { usual: mid[mid.length >> 1], n: mid.length, last: lv.slice(-7).map(([g, l]) => ({ level: l.level, opp: g.opponent, score: g.score })) };
+    if (top) f.level.best = { level: top[1].level, accuracy: top[1].accuracy, opp: top[0].opponent, date: top[0].date.slice(0, 10) };
+  }
 
   const ops = {};
   for (const g of games) { const k = `${g.family}|${g.white ? "White" : "Black"}`; (ops[k] ||= []).push(g.score); }
