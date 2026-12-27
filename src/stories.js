@@ -134,8 +134,8 @@ export function openStories(slides, start = 0, data = {}) {
 
 const save = (b, user) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `${user}-chess-legend.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 
-// The poster: 1080 x 1350, drawn on a canvas so it can be saved and shared.
-export async function makePoster({ user, match: m, facts: f }) {
+// The poster: 1080 x 1350, drawn on a canvas so it can be saved and shared. It carries the address of the site it was made on.
+export async function makePoster({ user, match: m, facts: f, site = location.host }) {
   const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"), a = m.ranked[0], col = colour(a.name);
   try { await Promise.all([document.fonts.load('900 100px "Big Shoulders Display"'), document.fonts.load('600 30px "Familjen Grotesk"')]); } catch { /* fallback fonts */ }
   const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = photoUrl(n); });
@@ -152,13 +152,15 @@ export async function makePoster({ user, match: m, facts: f }) {
   fit(first, 92, W - 112); x.fillStyle = col; x.fillText(first, 56, 730);
   const s = fit(sur, 290, W - 100); x.fillStyle = "#fff"; x.fillText(sur, 50, 742 + s * 0.76); x.shadowBlur = 0;
   // four parts
-  const y0 = 1010, w = (W - 112 - 36) / 4;
+  const y0 = 988, w = (W - 112 - 36) / 4;
   for (let i = 0; i < 4; i++) {
     const p = m.parts[i], n = p.ranked[0].name, X = 56 + i * (w + 12); photo(await img(n), X, y0, w, 170, colour(n)); x.fillStyle = colour(n); x.fillRect(X, y0 + 170, w, 84); x.fillStyle = INK; x.font = body(21, 700);
     x.fillText({ opening: "Opens like", attack: "Attacks like", defence: "Defends like", trades: "Endings like" }[p.key], X + 14, y0 + 200); fit(last(p.ranked[0]).toUpperCase(), 44, w - 26); x.fillText(last(p.ranked[0]).toUpperCase(), X + 13, y0 + 240);
   }
-  x.fillStyle = ICE; x.font = body(21, 500); x.fillText("Chess Coach: 24 habits measured from real games", 56, 1304);
-  x.textAlign = "right"; x.globalAlpha = 0.7; x.fillText("Photos: Wikimedia Commons", W - 56, 1304);
+  // where to make your own, then the small print
+  x.fillStyle = "#fff"; fit(site, 58, 560); x.fillText(site, 54, 1308);
+  x.textAlign = "right"; x.fillStyle = ICE; x.font = body(21, 600); x.fillText("Which legend are you? Free, no sign-up", W - 56, 1284);
+  x.globalAlpha = 0.7; x.font = body(18, 500); x.fillText("Photos: Wikimedia Commons", W - 56, 1311);
   return new Promise((ok) => c.toBlob(ok, "image/png"));
 }
 
