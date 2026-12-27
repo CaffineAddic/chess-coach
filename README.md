@@ -6,6 +6,7 @@
 - **Recurring mistakes** tagged by tactical pattern: hanging pieces, missed free material, forks, pins, missed and allowed mates.
 - **Progress over time**: each pattern tracked across chronological blocks of games, marked fixed, improving, steady, worsening or new.
 - **Openings**: results per opening, where in your main lines the first mistake usually comes, recurring problem positions with the better move, and new openings to try. Every line is a clickable board.
+- **Your story**: full-screen slides you tap through, like stories on a phone. Who you attack and defend like, your best win, greatest escape, most expensive move, what to fix first, and a poster to save or share.
 - **Which legend you play like**: 24 habits measured from your games, compared with what is normal at your rating, and matched against 16 legends whose profiles come from their own games. You get an overall match and separate ones for the opening, attack, defence and endings, with how sure it is. In tests it recognises a legend from 200 unseen games 89% of the time (guessing: 6%).
 - **AI coaches** (optional): three specialists (openings, tactics, endgame and clock) and a head coach write a prioritised report and a 7-day training plan.
 - **Built to grab attention**: the report opens with your three biggest leaks, numbers count up, charts draw in as you scroll, critical weaknesses glow, and improvements get "fixed" badges. All motion is turned off for visitors who prefer reduced motion.
@@ -139,7 +140,10 @@ SVG copies of both diagrams are in [`docs/`](docs/). The [technical report](docs
 | Lichess and Chess.com download, Chess.com PGN to Lichess shape | `src/app.js`, `src/chesscom.js` |
 | Stockfish WASM worker pool | `src/engine.js` |
 | Grading, tactical tags, temporal model, openings | `src/analysis.js` |
-| Legend match: habits, matching, report card | `src/style.js` |
+| Legend match: habits and matching | `src/style.js` |
+| Colours, portraits, legend result and style chart | `src/look.js` |
+| Story slides and the poster | `src/stories.js`, with the moments picked in `src/facts.js` |
+| Legend photos and fonts | `public/legends/` (see its `CREDITS.md`), `public/fonts/` |
 | Measured legend and rating profiles | `src/legends.json`, built by `python/legend_match/` |
 | Report HTML, clickable boards, animations | `src/report.js`, `src/player.js`, `src/fx.js` |
 | Agents: evidence packs, prompts, JSON workflow | `src/agents.js` |
@@ -161,4 +165,4 @@ SVG copies of both diagrams are in [`docs/`](docs/). The [technical report](docs
 
 ## Licence
 
-MIT for this project's code (see `LICENSE`). The Stockfish engine that `build.sh` copies from the `stockfish` npm package is GPL-3.0, and its licence ships with it in `public/engine/COPYING.txt`. Game data comes from the public [Lichess API](https://lichess.org/api) and the [Chess.com Published-Data API](https://www.chess.com/news/view/published-data-api). Legend profiles were measured on games from [PGN Mentor](https://www.pgnmentor.com/files.html), and the rating averages on the [Lichess open database](https://database.lichess.org/) (CC0). Only averages are included here. Chess Coach isn't affiliated with Lichess or Chess.com. The homepage replays famous 19th- and early-20th-century games, which are in the public domain.
+MIT for this project's code (see `LICENSE`). The Stockfish engine that `build.sh` copies from the `stockfish` npm package is GPL-3.0, and its licence ships with it in `public/engine/COPYING.txt`. Game data comes from the public [Lichess API](https://lichess.org/api) and the [Chess.com Published-Data API](https://www.chess.com/news/view/published-data-api). Legend profiles were measured on games from [PGN Mentor](https://www.pgnmentor.com/files.html), and the rating averages on the [Lichess open database](https://database.lichess.org/) (CC0). Only averages are included here. Legend photos come from Wikimedia Commons under their own licences, listed in [`public/legends/CREDITS.md`](public/legends/CREDITS.md). The fonts are Big Shoulders Display and Familjen Grotesk (SIL Open Font License). Chess Coach isn't affiliated with Lichess or Chess.com. The homepage replays famous 19th- and early-20th-century games, which are in the public domain.

@@ -1,7 +1,9 @@
 // Homepage hero: a board that replays famous games with sliding pieces,
-// and the "Which legend do you play like?" showcase built from the measured profiles.
+// and the deck of legends built from the measured profiles.
 import { playGame } from "./animboard.js";
 import { PLAYERS, cardBars, cardFacts } from "./style.js";
+import { LOOK, portrait, fitBig } from "./look.js";
+import { lookCss } from "./stories.js";
 import { esc } from "./report.js";
 
 const GAMES = [
@@ -20,21 +22,21 @@ function startBoard(el, caption) {
   return () => stop && stop();
 }
 
-const ICON = { "Mikhail Tal": "♞", "Paul Morphy": "♝", "Magnus Carlsen": "♚", "Tigran Petrosian": "♜", "Bobby Fischer": "♛", "José Raúl Capablanca": "♔" };
 function showcase(root) {
-  const pick = Object.keys(ICON).map((n) => PLAYERS.find((p) => p.name === n)).filter(Boolean);
-  root.innerHTML = `<h2 class="show-h">Which chess legend do you play like?</h2><div class="sub show-sub">Your report measures 24 habits in your own games, compares them with what is normal at your rating, and finds which of ${PLAYERS.length} legends is unusual in the same ways: overall, and separately in the opening, in attack, in defence and in endings. Every profile is measured from up to 500 of their real games. A few of them:</div>`
-    + `<div class="legends">${pick.map((p) => `<div class="legend-card"><div class="lg-top"><span class="lg-icon">${ICON[p.name]}</span><div><h3>${esc(p.name)}</h3><div class="sub small">${esc(p.blurb[0].toUpperCase() + p.blurb.slice(1))}.</div></div></div>`
-      + `<ul class="lg-tease">${cardFacts(p).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
-      + `<div class="lg-traits">${cardBars(p).map(([lab, w]) => `<div class="lg-tr"><span>${esc(lab)}</span><div><i style="--w:${w}%"></i></div></div>`).join("")}</div></div>`).join("")}</div>`
-    + `<div class="sample-match sample-link"><div class="sm-badge">Sample result</div><div><b>“You attack like Alekhine and defend like Lasker. Overall you play most like Bobby Fischer.”</b> <a href="/sample">See the full sample report →</a></div></div>`;
-  const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 }) : null;
-  root.querySelectorAll(".legend-card").forEach((c, i) => { c.style.transitionDelay = `${i * 70}ms`; io ? io.observe(c) : c.classList.add("in"); });
+  lookCss();
+  root.innerHTML = `<h2 class="show-h">Sixteen legends. One plays like you.</h2><p class="show-sub">We measure 24 habits in your games, from how early you castle to how often you attack the king, and compare them with up to 500 real games from each of these players. Tap a card to see what makes each one different.</p>`
+    + `<div class="deck">${PLAYERS.map((p) => `<button type="button" class="pc-card" aria-pressed="false" style="--c:${LOOK[p.name][2]}"><span class="pc-front">${portrait(p.name)}<span class="pc-cap"><small>${esc(LOOK[p.name][1])}</small><span class="lv-big">${esc(p.name.split(" ").at(-1))}</span></span></span>`
+      + `<span class="pc-back"><b>${esc(p.name)}</b><span class="pc-facts">${cardFacts(p).map((t) => `<span>${esc(t)}</span>`).join("")}</span><span class="pc-bars">${cardBars(p).map(([lab, w]) => `<span>${esc(lab)}<i><i style="width:${w}%"></i></i></span>`).join("")}</span></span></button>`).join("")}</div>`
+    + `<div class="sample-match sample-link"><b>“You attack like Alekhine and defend like Lasker. Overall you play most like Bobby Fischer.”</b> <a href="/sample">See the full sample report</a></div>`;
+  document.fonts?.ready.then(() => fitBig(root));
+  root.addEventListener("click", (e) => { const c = e.target.closest(".pc-card"); if (c) c.setAttribute("aria-pressed", c.getAttribute("aria-pressed") !== "true"); });
 }
 
 export function initHero() {
   const b = document.getElementById("hero-board"), cap = document.getElementById("hero-caption"), sc = document.getElementById("showcase");
   if (b && cap) startBoard(b, cap);
+  const fan = document.getElementById("hero-fan");
+  if (fan) { lookCss(); fan.innerHTML = ["Mikhail Tal", "Bobby Fischer", "Judit Polgar"].map((n) => portrait(n)).join(""); }
   if (sc) showcase(sc);
   // Self-hosted copies may not ship a sample report: hide its links if there is none.
   fetch("/sample", { method: "HEAD" }).then((r) => { if (!r.ok) throw 0; }).catch(() => document.querySelectorAll(".sample-link").forEach((e) => e.remove()));

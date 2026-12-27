@@ -1,4 +1,5 @@
-// Hidden tribute. Type "fischer" anywhere (outside a text box), enter the Konami code,
+// Hidden Bobby Fischer. EGGS lists every one; a small note counts how many the visitor has found.
+// Four big ones open a full tribute: type "fischer" or "bobby" anywhere (outside a text box), enter the Konami code,
 // or tap a page's main heading seven times quickly.
 import { playGame } from "./animboard.js";
 import { boardSvg } from "./board.js";
@@ -45,29 +46,29 @@ function chess960() {
 }
 
 const CSS = `
-.bf-veil{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;background:rgba(8,8,14,.78);backdrop-filter:blur(6px);animation:bf-in .5s ease}
+.bf-veil{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;background:rgba(5,8,26,.86);backdrop-filter:blur(6px);animation:bf-in .5s ease}
 @keyframes bf-in{from{opacity:0}}
-.bf-box{width:min(940px,100%);max-height:100%;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:center;padding:22px;border-radius:18px;color:#f4efe6;
-  background:linear-gradient(160deg,#20160c,#0f0c08);border:1px solid #c9a227;box-shadow:0 0 0 1px rgba(201,162,39,.25),0 30px 90px -20px rgba(201,162,39,.45);animation:bf-rise .7s cubic-bezier(.2,.8,.2,1)}
+.bf-box{width:min(940px,100%);max-height:100%;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:center;padding:22px;border-radius:18px;color:#eef3ff;
+  background:#0a1030;border:0;box-shadow:0 30px 90px -20px rgba(0,0,0,.8);animation:bf-rise .7s cubic-bezier(.2,.8,.2,1)}
 @keyframes bf-rise{from{transform:translateY(30px) scale(.97);opacity:0}}
 @media (max-width:760px){.bf-box{grid-template-columns:1fr}}
 .bf-board{border-radius:10px;overflow:hidden;box-shadow:0 20px 50px -15px rgba(0,0,0,.8)}.bf-board svg{display:block;width:100%;height:auto}
-.bf-board .pc{transition:transform .55s cubic-bezier(.3,.7,.2,1),opacity .4s}.bf-board .pc.gone{opacity:0}.bf-board.mate{box-shadow:0 0 0 3px #c9a227,0 0 60px rgba(201,162,39,.6)}
-.bf-cap{display:flex;flex-direction:column;gap:2px;margin-top:10px;font-size:13px}.bf-cap span{opacity:.7}.bf-cap .hero-move{font-style:normal;font-weight:700;font-size:18px;color:#e9c46a;min-height:1.4em}
-.bf-text h2{margin:0 0 2px;font:700 30px/1.1 Georgia,"Times New Roman",serif;color:#e9c46a;letter-spacing:.01em}
-.bf-text .bf-years{opacity:.7;margin-bottom:12px;font-size:14px;letter-spacing:.12em;text-transform:uppercase}
+.bf-board .pc{transition:transform .55s cubic-bezier(.3,.7,.2,1),opacity .4s}.bf-board .pc.gone{opacity:0}.bf-board.mate{box-shadow:0 0 0 4px #ff4b33}
+.bf-cap{display:flex;flex-direction:column;gap:2px;margin-top:10px;font-size:13px}.bf-cap span{opacity:.7}.bf-cap .hero-move{font-style:normal;font-weight:700;font-size:18px;color:#ff6a52;min-height:1.4em}
+.bf-text h2{margin:0 0 2px;font:900 44px/.95 "Big Shoulders Display","Arial Narrow",Impact,sans-serif;text-transform:uppercase;color:#ff6a52;letter-spacing:.01em}
+.bf-text .bf-years{opacity:.7;margin-bottom:12px;font-size:14px;letter-spacing:0}
 .bf-text p{margin:0 0 10px;font-size:14.5px;line-height:1.55}.bf-text ul{margin:0 0 12px;padding-left:18px;font-size:14px}.bf-text li{margin:3px 0}
-.bf-close{font:inherit;font-size:13px;padding:7px 14px;border-radius:8px;border:1px solid #c9a227;background:transparent;color:#e9c46a;cursor:pointer}
-.bf-close:hover{background:rgba(201,162,39,.15)}
+.bf-close{font:inherit;font-size:13px;padding:7px 14px;border-radius:8px;border:1.5px solid currentColor;background:transparent;color:#ff6a52;cursor:pointer}
+.bf-close:hover{background:rgba(255,255,255,.1)}
 .bf-deal{animation:bf-deal .5s ease}@keyframes bf-deal{from{opacity:.2;transform:scale(.96)}}
 `;
 
 let open = false, stop = null;
 
-function show() {
+function show(kind) {
   if (open) return; open = true;
   if (!document.getElementById("bf-css")) { const s = document.createElement("style"); s.id = "bf-css"; s.textContent = CSS; document.head.appendChild(s); }
-  const v = VARIANTS[pageKind()];
+  const v = VARIANTS[VARIANTS[kind] ? kind : pageKind()];
   const veil = document.createElement("div"); veil.className = "bf-veil"; veil.setAttribute("role", "dialog"); veil.setAttribute("aria-label", "Tribute to Bobby Fischer");
   veil.innerHTML = `<div class="bf-box"><div><div class="bf-board"></div><div class="bf-cap"></div></div><div class="bf-text">${v.html}<button class="bf-close" type="button">Close (Esc)</button></div></div>`;
   document.body.appendChild(veil);
@@ -90,7 +91,41 @@ function show() {
   veil.querySelector(".bf-close").focus();
 }
 
+// ---- the small ones --------------------------------------------------------
+// key: [title, text, tribute to open from the note]
+const EGGS = {
+  tribute: ["You found Bobby", "The full tribute. There is a different one on every kind of page."],
+  e4: ["1.e4, best by test", "Fischer's verdict in My 60 Memorable Games. He opened with the king's pawn almost all his life.", "other"],
+  bishop: ["29…Bxh2??", "Game 1, Reykjavík 1972. In a dead drawn ending, Fischer took a poisoned pawn. The bishop never got out."],
+  chair: ["Game 2: nobody there", "Fischer lost game 2 of the 1972 match by not showing up. At 0–2 down he came back and won 12½–8½."],
+  n960: ["960", "The number of starting positions in Fischer Random chess.", "sample"],
+  n1972: ["1972", "The year Fischer took the title from Boris Spassky in Reykjavík.", "report"],
+  n13: ["13", "Fischer's age when he played the Game of the Century.", "home"],
+  n60: ["60", "My 60 Memorable Games, 1969. Three of them are losses. He put those in too."],
+  photo: ["Three taps for Bobby", "“I don't believe in psychology. I believe in good moves.”", "report"],
+  six: ["6–0, 6–0", "Fischer's scores against Taimanov and Larsen in 1971. Two perfect matches in a row, on the way to the title."],
+  clock: ["The plus sign is Fischer's", "He patented a clock that gives time back after every move. Every 3+2 and 15+10 game uses the idea."],
+  name: ["Bobby, is that you?", "Searching for Fischer. Twenty wins in a row against grandmasters should be easy to spot."],
+};
+const KEY = "cc-fischer"; let found = new Set(); try { found = new Set(JSON.parse(localStorage.getItem(KEY) || "[]").filter((k) => EGGS[k])); } catch { /* private mode */ }
+const NOTE = `.bf-note{position:fixed;z-index:9998;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(420px,calc(100vw - 28px));padding:16px 18px;border-radius:14px;background:#0a1030;color:#eef3ff;box-shadow:0 18px 60px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.14);font-size:15px;line-height:1.45;animation:bf-up .45s cubic-bezier(.2,.9,.2,1)}
+@keyframes bf-up{from{transform:translate(-50%,40px);opacity:0}}.bf-note b{display:block;font:900 30px/1 "Big Shoulders Display","Arial Narrow",Impact,sans-serif;color:#ff6a52;margin-bottom:4px}
+.bf-note div{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:13.5px;color:#b9c4e6}.bf-note button{font:inherit;font-weight:700;background:none;border:0;padding:6px 0;color:#fff;text-decoration:underline;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.bf-note{animation:none}}`;
+let note = null, noteT = 0;
+export function egg(key) {
+  const fresh = !found.has(key), [title, text, more] = EGGS[key]; found.add(key); try { localStorage.setItem(KEY, JSON.stringify([...found])); } catch { /* private mode */ }
+  if (!document.getElementById("bf-note-css")) { const s = document.createElement("style"); s.id = "bf-note-css"; s.textContent = NOTE; document.head.append(s); }
+  note?.remove(); clearTimeout(noteT); const n = Object.keys(EGGS).length;
+  note = document.createElement("div"); note.className = "bf-note"; note.setAttribute("role", "status");
+  note.innerHTML = `<b>${title}</b>${text}${found.size === n && fresh ? " That was the last one. Fischer would still say you missed something." : ""}<div><span>Fischer secret ${found.size} of ${n}</span>${more ? `<button type="button">Show me</button>` : ""}</div>`;
+  if (more) note.querySelector("button").onclick = () => { note.remove(); show(more); };
+  document.body.append(note); const me = note; noteT = setTimeout(() => me.remove(), 8000);
+}
+
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+const NUMBERS = { 960: "n960", 1972: "n1972", 13: "n13", 60: "n60" };
+const big = () => { show(); egg("tribute"); };
 export function installFischer() {
   if (window.__bf) return; window.__bf = true;
   let typed = "", keys = [];
@@ -98,13 +133,30 @@ export function installFischer() {
     const t = e.target;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     keys = [...keys, e.key].slice(-KONAMI.length);
-    if (keys.join() === KONAMI.join()) { keys = []; show(); return; }
-    if (e.key.length === 1) { typed = (typed + e.key.toLowerCase()).slice(-7); if (typed === "fischer") { typed = ""; show(); } }
+    if (keys.join() === KONAMI.join()) { keys = []; big(); return; }
+    if (e.key.length === 1) {
+      typed = (typed + e.key.toLowerCase()).slice(-7);
+      if (typed === "fischer" || typed.endsWith("bobby")) { typed = ""; big(); }
+      else if (typed.endsWith("e4")) egg("e4"); else if (typed.endsWith("60")) { if (!typed.endsWith("960")) egg("six"); else egg("n960"); } else if (typed.endsWith("1972")) egg("n1972");
+    }
   });
-  let taps = [];
+  let taps = [], pics = [];
   document.addEventListener("click", (e) => {
-    if (!e.target.closest("h1")) return;
-    const now = Date.now(); taps = [...taps.filter((x) => now - x < 2500), now];
-    if (taps.length >= 7) { taps = []; show(); }
+    const now = Date.now();
+    if (e.target.closest("h1")) { taps = [...taps.filter((x) => now - x < 2500), now]; if (taps.length >= 7) { taps = []; big(); } }
+    if (e.target.closest('[data-legend="fischer"]')) { pics = [...pics.filter((x) => now - x < 1500), now]; if (pics.length >= 3) { pics = []; egg("photo"); } }
+    const s = e.target.closest("[data-egg]"); if (s && EGGS[s.dataset.egg]) egg(s.dataset.egg);
   });
+  document.addEventListener("change", (e) => {
+    const t = e.target; if (t.tagName !== "INPUT") return;
+    if (t.type === "number" && NUMBERS[t.value]) egg(NUMBERS[t.value]);
+    if (t.type === "text" && /^(bobby|fischer|bobby[ _-]?fischer|rjf(ischer)?)$/i.test(t.value.trim())) egg("name");
+  });
+  // Leave the tab and the title does what Fischer did in game 2.
+  let title = "", away = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { title = document.title; away = Date.now(); document.title = "Game 2: Fischer isn't here"; }
+    else if (away) { document.title = title; if (Date.now() - away > 60000 && !found.has("chair")) egg("chair"); away = 0; }
+  });
+  console.log("%c1.e4 %cBest by test. Type “fischer” on the page.", "font:900 28px sans-serif;color:#ff4b33", "font:14px sans-serif");
 }

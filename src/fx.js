@@ -6,22 +6,20 @@
 const CSS = `
 .fx-ready .fx-reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
 .fx-ready .fx-reveal.fx-in{opacity:1;transform:none}
-.fx-leaks{margin:18px 0 8px;padding:20px 20px 16px;border-radius:16px;position:relative;overflow:hidden;color:#fff;
-  background:radial-gradient(1200px 300px at 0% 0%,#c33ee0 0,transparent 55%),radial-gradient(900px 300px at 100% 100%,#fc4a1a 0,transparent 55%),linear-gradient(135deg,#1d1b3a,#3a1730)}
-.fx-leaks h2{margin:0 0 4px;color:#fff;font-size:22px}.fx-leaks .fx-sub{opacity:.8;font-size:14px;margin-bottom:12px}
+.fx-leaks{margin:18px 0 8px;padding:20px 20px 16px;border-radius:16px;position:relative;overflow:hidden;color:#fff;background:#0a1030}
+.fx-leaks h2{margin:0 0 4px;color:#fff;font-size:34px}.fx-leaks .fx-sub{opacity:.8;font-size:14px;margin-bottom:12px}
 .fx-leak-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .fx-leak{display:block;text-decoration:none;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px 14px;
   backdrop-filter:blur(4px);transition:transform .25s,background .25s;opacity:0;transform:translateY(16px) scale(.97);animation:fx-pop .6s forwards}
 .fx-leak:hover{transform:translateY(-3px);background:rgba(255,255,255,.14)}
 .fx-leak b{display:flex;align-items:center;gap:8px;font-size:15px}.fx-leak>span{display:block;font-size:13px;opacity:.85;margin-top:4px}
-.fx-num{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:linear-gradient(135deg,#f7b733,#fc4a1a);box-shadow:0 0 0 0 rgba(252,74,26,.6);animation:fx-ring 2.2s infinite}
+.fx-num{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:#ff4b33;box-shadow:0 0 0 0 rgba(255,75,51,.6);animation:fx-ring 2.2s infinite}
 @keyframes fx-pop{to{opacity:1;transform:none}}
-@keyframes fx-ring{0%{box-shadow:0 0 0 0 rgba(252,74,26,.6)}70%{box-shadow:0 0 0 12px rgba(252,74,26,0)}100%{box-shadow:0 0 0 0 rgba(252,74,26,0)}}
+@keyframes fx-ring{0%{box-shadow:0 0 0 0 rgba(255,75,51,.6)}70%{box-shadow:0 0 0 12px rgba(255,75,51,0)}100%{box-shadow:0 0 0 0 rgba(255,75,51,0)}}
 .fx-ready h2.fx-h{position:relative;padding-bottom:6px}
-.fx-ready h2.fx-h::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:0;border-radius:2px;background:linear-gradient(90deg,#f7b733,#fc4a1a,#c33ee0,#257de0);transition:width 1s .15s cubic-bezier(.2,.7,.2,1)}
+.fx-ready h2.fx-h::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:0;border-radius:2px;background:#ff4b33;transition:width 1s .15s cubic-bezier(.2,.7,.2,1)}
 .fx-ready h2.fx-h.fx-in::after{width:72px}
 .fx-ready .tile{transition:transform .3s,box-shadow .3s}.fx-ready .tile:hover{transform:translateY(-3px);box-shadow:0 12px 28px -14px rgba(0,0,0,.4)}
-.fx-ready .tile .v{background:linear-gradient(90deg,var(--text),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
 .fx-crit{position:relative;border-color:#e5484d !important;animation:fx-glow 2.4s ease-in-out infinite}
 @keyframes fx-glow{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,0)}50%{box-shadow:0 0 0 4px rgba(229,72,77,.18),0 0 26px -4px rgba(229,72,77,.45)}}
 .fx-badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700;vertical-align:middle;white-space:nowrap}
@@ -105,7 +103,7 @@ export function enhanceReport(root) {
   root.classList.add("fx-ready");
   const reveal = observer((el) => el.classList.add("fx-in"));
   for (const el of root.querySelectorAll(".card, .tablewrap, .board, .chart, .fx-leaks ~ .cols, .boards > *")) { if (!el.closest(".fx-leaks")) { el.classList.add("fx-reveal"); reveal.observe(el); } }
-  for (const h of root.querySelectorAll("h2")) { if (!h.closest(".fx-leaks")) { h.classList.add("fx-h"); reveal.observe(h); } }
+  for (const h of root.querySelectorAll("h2")) { if (!h.closest(".fx-leaks, .lv")) { h.classList.add("fx-h"); reveal.observe(h); } }
   for (const c of root.querySelectorAll(".chart")) {
     c.querySelectorAll('path[fill="none"]').forEach((p) => { try { p.style.setProperty("--len", Math.ceil(p.getTotalLength()) + 1); } catch { p.style.setProperty("--len", 3000); } });
     c.classList.add("fx-draw"); reveal.observe(c);

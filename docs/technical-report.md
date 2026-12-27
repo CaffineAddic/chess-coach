@@ -150,7 +150,7 @@ Profiles were built from part of each legend's games and tested on games left ou
 | Defence only, 200 games | 57% | 83% |
 | Trades and endings only, 200 games | 65% | 89% |
 
-This shows that the profiles are distinct. It does not prove that an amateur plays like a given legend, because there is no right answer to test against. Among 45 club players around 1200, no legend took more than 7 of the matches, and the nearest legend typically scored 0.44. An optional short AI explanation is given the measured numbers and may not name specific games or tournaments, which models tend to invent.
+This shows that the profiles are distinct. It does not prove that an amateur plays like a given legend, because there is no right answer to test against. Among 45 club players around 1200, no legend took more than 7 of the matches, and the nearest legend typically scored 0.44. The result is shown on the page and as story slides with a poster to share (`src/look.js`, `src/stories.js` and `src/facts.js`). An optional short AI explanation is given the measured numbers and may not name specific games or tournaments, which models tend to invent.
 
 ## Multi-agent coach
 

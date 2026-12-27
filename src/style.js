@@ -1,11 +1,11 @@
 // Legend match: measures 24 habits in the player's games and finds the famous player who is unusual in the same ways.
 // The player is compared with what is normal at their own rating and speed, each legend with the other legends.
 // src/legends.json holds the measured profiles; python/legend_match/ builds them and has the same method in Python.
-import { esc } from "./report.js";
 import DATA from "./legends.json";
 
-const NAMES = DATA.features.map((f) => f[0]), MORE = DATA.features.map((f) => f[2]), LESS = DATA.features.map((f) => f[3]), MORE3 = DATA.features.map((f) => f[4]), LESS3 = DATA.features.map((f) => f[5]), WHAT = DATA.features.map((f) => f[1]);
-const AREAS = DATA.areas.map(([key, title, fs]) => ({ key, title, ix: fs.map((f) => NAMES.indexOf(f)) }));
+export const NAMES = DATA.features.map((f) => f[0]), MORE = DATA.features.map((f) => f[2]), LESS = DATA.features.map((f) => f[3]), MORE3 = DATA.features.map((f) => f[4]), LESS3 = DATA.features.map((f) => f[5]);
+export const WHAT = DATA.features.map((f) => f[1]);
+export const AREAS = DATA.areas.map(([key, title, fs]) => ({ key, title, ix: fs.map((f) => NAMES.indexOf(f)) }));
 export const PLAYERS = DATA.legends;
 export const MIN_GAMES = 40;
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9 };
@@ -157,35 +157,23 @@ export function matchStyle(games) {
   return { games: rows.length, z, center, means: NAMES.map((_, k) => mean(rows.map((r) => r[k]).filter((x) => x != null)) ?? 0), ranked: rank(s.all, winsAll), parts: AREAS.map((a, i) => ({ ...a, ranked: rank(s.parts[i], wins[i]) })) };
 }
 
-// ---- report ----------------------------------------------------------------
-const last = (p) => p.name.split(" ").at(-1);
-const shared = (z, p, ix, k) => ix.map((i) => [Math.min(Math.abs(z[i]), Math.abs(p.z[i])), i]).filter(([m, i]) => z[i] * p.z[i] > 0 && m >= 0.35).sort((a, b) => b[0] - a[0]).slice(0, k).map((x) => x[1]);
-const say = (z, i) => (z[i] > 0 ? MORE[i] : LESS[i]);
-const PCT = new Set(["gambit", "e4", "fianchetto", "castle_early", "castle_long", "opposite", "advance", "checks", "captures", "queens_off", "endgame", "defenders", "retreats"]);
-const fmt = (i, v) => (PCT.has(NAMES[i]) ? `${Math.round(100 * v)}%` : NAMES[i] === "length" ? v.toFixed(0) : NAMES[i] === "pieces_left" ? v.toFixed(1) : v.toFixed(2));
-const headline = (m) => { const [a, b] = m.ranked; return a.sim < 0.3 ? "You don't play much like any of the legends" : a.first < 0.7 ? `Overall you're between ${last(a)} and ${last(b)}` : `You play most like ${a.name}`; };
-const partName = (p) => last(p.ranked[0]) + (p.ranked[0].first < 0.7 ? ` or ${last(p.ranked[1])}` : "");
-
-export function styleHtml(m, { withButton = false, explanation = "" } = {}) {
-  if (m.tooFew) return `<h2>Which legend you play like</h2><div class="card">This needs at least ${MIN_GAMES} games of 15 moves or more, and ${m.games} of yours qualify. Download more games to see your match.</div>`;
-  const [a, b] = m.ranked, all = NAMES.map((_, i) => i), by = (k) => partName(m.parts.find((p) => p.key === k)), mx = Math.max(a.sim, 0.01), v = DATA.validation;
-  const why = shared(m.z, a, all, 5);
-  return `<h2>Which legend you play like</h2><div class="card"><h3>${esc(headline(m))}</h3>`
-    + `<div>You attack like ${esc(by("attack"))} and defend like ${esc(by("defence"))}. ${a.sim < 0.3 ? `Overall the nearest is ${esc(a.name)}, but the likeness is weak.` : a.first < 0.7 ? `Overall ${esc(a.name)} is just ahead of ${esc(b.name)}, too close to call.` : `Overall you are closest to ${esc(a.name)}. Runner-up: ${esc(b.name)}.`}</div>`
-    + `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:14px 0">${m.parts.map((p) => { const s = shared(m.z, p.ranked[0], p.ix, 2).map((i) => say(m.z, i)); return `<div><div class="small sub">${esc(p.title)}</div><b>${esc(partName(p))}</b><div class="small">${s.length ? `Like them, you ${esc(s.join(" and "))}.` : "No habit stands out. You are close to average for your rating."}</div></div>`; }).join("")}</div>`
-    + m.ranked.slice(0, 6).map((p, i) => `<div class="small" style="display:grid;grid-template-columns:150px 1fr 40px;gap:10px;align-items:center;margin:5px 0"><span>${esc(p.name)}</span><div style="height:10px;background:var(--grid);border-radius:5px"><div style="width:${Math.max(0, Math.round((p.sim / mx) * 100))}%;height:100%;background:${i ? "var(--text2)" : "var(--s1)"};border-radius:5px"></div></div><span style="text-align:right">${p.sim.toFixed(2)}</span></div>`).join("")
-    + `<div class="small sub">1 means the same unusual habits, 0 means nothing in common.</div>`
-    + (why.length ? `<h3 style="margin-top:14px">What you share with ${esc(a.name)}</h3><ul>${why.map((i) => `<li><b>You ${esc(say(m.z, i))}.</b> ${esc(WHAT[i])}: you ${fmt(i, m.means[i])}, players at your rating ${fmt(i, m.center[i])}.</li>`).join("")}</ul>` : "")
-    + `<details><summary>How sure is this, and how is it measured?</summary><ul><li>${esc(a.name)} comes first in ${Math.round(100 * a.first)}% of 300 reruns on a random redraw of your ${m.games} games, ${esc(b.name)} in ${Math.round(100 * b.first)}%.</li>`
-    + `<li>The similarity is ${a.sim.toFixed(2)}. For a typical club player the nearest legend scores about ${DATA.typical_top.toFixed(2)}.</li>`
-    + `<li>Your habits are compared with what is normal at your rating and speed on Lichess, and each legend's with the other ${PLAYERS.length - 1} legends. It measures style, not strength.</li>`
-    + `<li>In tests on legends' own games that it hadn't seen, it named the right legend ${Math.round(100 * v["200"][0])}% of the time from 200 games and ${Math.round(100 * v["40"][0])}% from 40. Guessing would get 6%. Single parts are less reliable: attack alone gets ${Math.round(100 * v.attack[0])}%.</li>`
-    + `<li>Speed is left out, because old games have no clock times. Sacrifices are left out, because in most amateur games a lost piece is an accident.</li></ul>`
-    + `<div class="scroll" style="overflow-x:auto"><table><tr><th>Habit</th><th>You</th><th>Your rating</th><th>${esc(last(a))}</th></tr>${all.map((i) => `<tr><td>${esc(WHAT[i])}</td><td>${fmt(i, m.means[i])}</td><td>${fmt(i, m.center[i])}</td><td>${fmt(i, a.avg[i])}</td></tr>`).join("")}</table></div></details>`
-    + `<div id="style-ai">${explanation ? `<div style="margin-top:10px">${explanation}</div>` : ""}</div>`
-    + (withButton ? `<div style="margin-top:10px"><button id="style-explain" class="ghost" type="button">Explain my match with AI</button> <span class="small sub">One short AI call, under 1% of the site's daily allowance.</span></div>` : "")
-    + `</div>`;
+// Compact form of a match for storage, and back again.
+export const packMatch = (m) => (m.tooFew ? m : { ...m, ranked: m.ranked.map((p) => [p.name, p.sim, p.first]), parts: m.parts.map((p) => p.ranked.map((q) => [q.name, q.sim, q.first])) });
+export function unpackMatch(m) {
+  if (m.tooFew) return m;
+  const full = (r) => r.map(([name, sim, first]) => ({ ...PLAYERS.find((p) => p.name === name), sim, first }));
+  return { ...m, ranked: full(m.ranked), parts: AREAS.map((a, i) => ({ ...a, ranked: full(m.parts[i]) })) };
 }
+export const VALIDATION = DATA.validation, TYPICAL_TOP = DATA.typical_top;
+
+// ---- report ----------------------------------------------------------------
+export const last = (p) => p.name.split(" ").at(-1);
+export const shared = (z, p, ix, k) => ix.map((i) => [Math.min(Math.abs(z[i]), Math.abs(p.z[i])), i]).filter(([m, i]) => z[i] * p.z[i] > 0 && m >= 0.35).sort((a, b) => b[0] - a[0]).slice(0, k).map((x) => x[1]);
+export const say = (z, i) => (z[i] > 0 ? MORE[i] : LESS[i]);
+const PCT = new Set(["gambit", "e4", "fianchetto", "castle_early", "castle_long", "opposite", "advance", "checks", "captures", "queens_off", "endgame", "defenders", "retreats"]);
+export const fmt = (i, v) => (PCT.has(NAMES[i]) ? `${Math.round(100 * v)}%` : NAMES[i] === "length" ? v.toFixed(0) : NAMES[i] === "pieces_left" ? v.toFixed(1) : v.toFixed(2));
+export const headline = (m) => { const [a, b] = m.ranked; return a.sim < 0.3 ? "You don't play much like any of the legends" : a.first < 0.7 ? `Overall you're between ${last(a)} and ${last(b)}` : `You play most like ${a.name}`; };
+export const partName = (p) => last(p.ranked[0]) + (p.ranked[0].first < 0.7 ? ` or ${last(p.ranked[1])}` : "");
 
 // Homepage cards: a legend's most unusual habits, and a few bars that rank them among the sixteen.
 export const cardFacts = (p) => NAMES.map((_, i) => i).sort((x, y) => Math.abs(p.z[y]) - Math.abs(p.z[x])).slice(0, 3).map((i) => { const s = p.z[i] > 0 ? MORE3[i] : LESS3[i]; return s[0].toUpperCase() + s.slice(1); });

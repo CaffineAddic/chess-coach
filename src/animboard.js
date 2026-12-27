@@ -2,7 +2,7 @@
 import { Chess } from "chess.js";
 import { PIECES } from "./pieces.js";
 
-const S = 45, LIGHT = "#f0d9b5", DARK = "#b58863", HL = "rgba(255,214,10,.45)";
+const S = 45, LIGHT = "#e4ecfd", DARK = "#8ba3e6", HL = "rgba(255,75,51,.42)";
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // game: {title, who, where, pgn}. opts: flip (Black at the bottom), onEnd (called after the pause at the end),

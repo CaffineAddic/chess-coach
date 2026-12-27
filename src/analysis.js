@@ -85,7 +85,7 @@ export function normaliseGame(j, username) {
     id: j.id, site: j.site || "lichess", url: j.url || null, date: new Date(j.createdAt).toISOString(), rated: !!j.rated, speed: j.speed,
     base: j.clock.initial, inc: j.clock.increment, white,
     opponent: opp?.user?.name || (opp?.aiLevel ? `Stockfish level ${opp.aiLevel}` : "Anonymous"),
-    rating: me?.rating ?? null, oppRating: opp?.rating ?? null, score,
+    rating: me?.rating ?? null, ratingDiff: me?.ratingDiff ?? 0, oppRating: opp?.rating ?? null, score,
     status: j.status, opening, family: opening.split(":")[0].trim(), eco: j.opening?.eco || "?",
     sans, ucis, fens, finalFen,
     clocks: Array.isArray(j.clocks) && j.clocks.length >= sans.length ? j.clocks.map((c) => c / 100) : null,
@@ -562,9 +562,9 @@ function coachNotes(d) {
     else if (x.oldScore - x.newScore >= 20) worse.push(`${x.name} as ${x.color}: ${x.oldScore.toFixed(0)}% → ${x.newScore.toFixed(0)}%`);
   }
   const ratingChange = {};
-  for (const sp of new Set(d.games.filter((g) => g.rated).map((g) => g.speed))) {
-    const rs = d.games.filter((g) => g.rated && g.speed === sp && g.rating);
-    if (rs.length >= 10) ratingChange[sp] = [rs[0].rating, rs[rs.length - 1].rating, Math.max(...rs.map((g) => g.rating)), rs.length];
+  for (const sp of new Set(d.allGames.filter((g) => g.rated).map((g) => g.speed))) {
+    const rs = [...d.allGames].sort((a, b) => (a.date < b.date ? -1 : 1)).filter((g) => g.rated && g.speed === sp && g.rating);
+    if (rs.length >= 10) ratingChange[sp] = [rs[0].rating, rs[rs.length - 1].rating + rs[rs.length - 1].ratingDiff, Math.max(...rs.map((g) => g.rating)), rs.length];
   }
   recs.sort((a, b) => b[0] - a[0]);
   const openingRecs = leaks.slice(0, 3).map((x) => {

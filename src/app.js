@@ -3,7 +3,10 @@ import { analyseWithStockfish, evaluatePosition } from "./engine.js";
 import { renderReport, esc } from "./report.js";
 import { hydratePlayers } from "./player.js";
 import { runAgents, agentsHtml, SPECIALISTS, getQuota, QuotaError, chat } from "./agents.js";
-import { matchStyle, styleHtml, stylePrompt } from "./style.js";
+import { matchStyle, stylePrompt } from "./style.js";
+import { legendHtml, bindChart, fitBig } from "./look.js";
+import { buildFacts } from "./facts.js";
+import { buildSlides, ringsHtml, bindStories, lookCss } from "./stories.js";
 import { initHero } from "./hero.js";
 import { fetchChessComGames } from "./chesscom.js";
 import { enhanceReport } from "./fx.js";
@@ -68,7 +71,7 @@ async function analyse(e) {
     report = buildReport(games, user);
     $("report").innerHTML = renderReport(report);
     hydratePlayers($("report"));
-    try { style = matchStyle(games); $("style-slot").innerHTML = styleHtml(style, { withButton: true }); $("style-explain")?.addEventListener("click", explainStyle); }
+    try { style = matchStyle(games); showLegend(games, user); $("style-explain")?.addEventListener("click", explainStyle); }
     catch (err) { console.error("style match failed", err); }
     enhanceReport($("report"));
     status(`Done: ${analysed.length} games analysed (${withLichess ? `${withLichess} by Lichess, ` : ""}${todo.length} by Stockfish in your browser).`);
@@ -123,6 +126,15 @@ async function explainStyle() {
   }
 }
 
+// The legend match, and the stories built from it.
+function showLegend(games, user) {
+  lookCss();
+  const [, title, text] = report.coach.recs[0] || [], first = text && /^(.{20,170}?[.!?])(\s|$)/.exec(text), n = buildFacts(games);
+  const data = { user, match: style, facts: n, leak: title ? { title, text: first ? first[1] : text } : null }, slides = buildSlides(data);
+  $("story-slot").innerHTML = ringsHtml(slides); $("style-slot").innerHTML = legendHtml(style, { withButton: true });
+  bindChart($("style-slot"), style); fitBig($("style-slot")); addEventListener("resize", () => fitBig($("style-slot"))); bindStories($("story-slot"), slides, data); bindStories($("style-slot"), slides, data);
+}
+
 async function askCoaches() {
   $("ask").disabled = true;
   const names = { ...Object.fromEntries(Object.entries(SPECIALISTS).map(([k, v]) => [k, v[0]])), coach: "Head coach" };
@@ -150,9 +162,14 @@ async function download() {
   const clone = $("report").cloneNode(true);
   clone.querySelectorAll(".lp[data-ready]").forEach((e) => e.removeAttribute("data-ready"));
   clone.querySelector("#style-explain")?.parentElement.remove();
+  clone.querySelectorAll("#story-slot, .lv-act, .lv-read").forEach((e) => e.remove());   // these need the site
+  const dataUrl = async (u) => { const b = await (await fetch(u)).blob(); return new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); }); };
+  for (const i of clone.querySelectorAll(".lv-ph img")) { i.src = await dataUrl(i.getAttribute("src")); i.removeAttribute("loading"); }
+  let fonts = document.getElementById("font-css").textContent;
+  for (const u of new Set(fonts.match(/\/fonts\/[\w-]+\.woff2/g))) fonts = fonts.replaceAll(u, await dataUrl(u));
   const body = clone.innerHTML;
   const player = await (await fetch("/player.js")).text();
-  const page = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chess report: ${esc(report.username)}</title><style>${css}</style></head><body><main>${body}</main><script>${player.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
+  const page = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chess report: ${esc(report.username)}</title><style>${fonts}${css}${document.getElementById("lv-css")?.textContent || ""}</style></head><body><main>${body}</main><script>${player.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([page], { type: "text/html" }));
   a.download = `${report.username}-chess-report.html`;

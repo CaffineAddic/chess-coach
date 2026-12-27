@@ -1,7 +1,7 @@
 // Board drawing shared by the report and the move player (no chess.js needed).
 import { PIECES } from "./pieces.js";
 
-const LIGHT = "#f0d9b5", DARK = "#b58863", HL_LIGHT = "#cdd26a", HL_DARK = "#aaa23a";
+const LIGHT = "#e4ecfd", DARK = "#8ba3e6", HL_LIGHT = "#ffc4b4", HL_DARK = "#f59a86";
 
 // fen: full FEN or just the board part. arrows: [[from, to, color]]. highlight: [from, to] of the last move.
 export function boardSvg(fen, whiteBottom, arrows = [], highlight = null) {

@@ -80,12 +80,12 @@ export function renderReport(d, extraHtml = "") {
   const speeds = {}; for (const g of gs) speeds[g.speed] = (speeds[g.speed] || 0) + 1;
   const mainSpeed = Object.entries(speeds).sort((a, b) => b[1] - a[1])[0][0];
   const h = [];
-  h.push(`<h1>Chess report: ${esc(d.username)}</h1><div class="sub">${gs.length} ${gs[0].site === "chesscom" ? "Chess.com" : "Lichess"} games analysed, ${gs[0].date.slice(0, 10)} to ${gs[gs.length - 1].date.slice(0, 10)} · mostly ${esc(mainSpeed)} · ${d.allGames.length - gs.length} more games downloaded but not analysed</div>`);
+  h.push(`<h1>Chess report: ${esc(d.username)}</h1><div class="sub">${gs.length} ${gs[0].site === "chesscom" ? "Chess.com" : "Lichess"} games analysed, ${gs[0].date.slice(0, 10)} to ${gs[gs.length - 1].date.slice(0, 10)} · mostly ${esc(mainSpeed)} · ${d.allGames.length - gs.length} more games downloaded but not analysed</div><div id="story-slot"></div><div id="style-slot"></div>`);
   const rc = c.ratingChange[mainSpeed];
   const tiles = [[`${o.score.toFixed(0)}%`, "score (wins + ½ draws)"], [f1(o.accuracy, 1, "%"), "average accuracy"], [o.blundersPg.toFixed(2), "blunders per game"], [f1(o.acpl, 0), "average centipawn loss"]];
   if (rc) tiles.push([String(rc[1]), `${mainSpeed} rating now (${rc[1] - rc[0] >= 0 ? "+" : ""}${rc[1] - rc[0]} over this period, peak ${rc[2]})`]);
   h.push(`<div class="tiles">${tiles.map(([v, l]) => `<div class="tile"><div class="v">${v}</div><div class="l">${esc(l)}</div></div>`).join("")}</div>`);
-  h.push(`<div id="style-slot"></div><div id="agents-slot">${extraHtml}</div>`);
+  h.push(`<div id="agents-slot">${extraHtml}</div>`);
   h.push(`<h2>The numbers in short</h2><div class="cols">`);
   h.push(`<div class="card"><h3>Fix first</h3><ul>${c.weaknesses.slice(0, 5).map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>`);
   h.push(`<div class="card"><h3>Getting better</h3><ul>${c.better.slice(0, 6).map((w) => `<li class="up">${esc(w)}</li>`).join("") || "<li>No clear improvement yet in the recent games.</li>"}</ul>`
