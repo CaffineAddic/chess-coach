@@ -5,6 +5,7 @@ import { boardSvg } from "./board.js";
 import { PLAYERS, WHAT, shared, say, fmt, last, partName } from "./style.js";
 import { INK, RED, COBALT, ICE, LILAC, MINT, LOOK, LOOK_CSS, colour, portrait, photoUrl, fingerprint, partWhy, partLabel, verdict, fitBig } from "./look.js";
 import { levelText, levelNote, LOW, HIGH } from "./level.js";
+import { emit, copyLink } from "./events.js";
 
 const CSS = LOOK_CSS + `
 .st-veil{position:fixed;inset:0;z-index:9000;background:rgba(5,8,26,.94);display:grid;place-items:center;font-family:"Familjen Grotesk",system-ui,sans-serif}
@@ -47,7 +48,7 @@ const spark = (v) => { const lo = Math.min(...v), hi = Math.max(...v), y = (x) =
 const fig = (n) => n.toLocaleString("en-GB");
 
 // d: { user, match, facts, leak: {title, text}, genius: {...} }. Every slide: [ring label, background, text colour, html, seconds, ring picture].
-export function buildSlides({ user, match, facts: f, leak, genius }) {
+export function buildSlides({ user, match, facts: f, leak, genius, link }) {
   const S = [], add = (key, label, bg, fg, html, sec = 6, pic = "") => S.push({ key, label, bg, fg, html, sec, pic });
   const m = match && !match.tooFew ? match : null, by = (k) => m.parts.find((p) => p.key === k);
   add("start", "Your story", RED, INK, `<p class="k">${esc(user)}</p><div class="st-fill"></div><div class="lv-big x">${fig(f.n)}</div><div class="lv-big">games.<br>One story.</div><div class="st-gap"></div><p>${nice(f.from)} to ${nice(f.to)}. You made ${fig(f.moves)} moves and won ${fig(f.wins)} games${f.mates ? `, ${fig(f.mates)} of them by checkmate` : ""}.</p>`, 6, "♞");
@@ -71,7 +72,7 @@ export function buildSlides({ user, match, facts: f, leak, genius }) {
   if (f.costly) add("costly", "Ouch", RED, INK, `<p class="k">Your most expensive move</p><div class="lv-big m lv-mv">${f.costly.no} ${esc(f.costly.san)}</div><div class="st-gap"></div>${board(f.costly, [[...sq(f.costly.uci), "#c81e1e"], [...sq(f.costly.best), "#15803d"]])}<div class="st-fill"></div><p>Your winning chances went from ${f.costly.from}% to ${f.costly.to}% against ${esc(f.costly.opp)}. Red is what you played, green is what you missed.</p>`, 8, "??");
   if (f.opening) add("opening", "Best opening", ICE, INK, `<p class="k">Your best opening</p><div class="st-fill"></div><div class="lv-big x">${f.opening.score}%</div><div class="lv-big m">${esc(f.opening.name)}</div><div class="st-gap"></div><p>Your score in ${f.opening.n} games as ${f.opening.color}. Keep playing it.</p>`, 6, "♙");
   if (leak) add("next", "Fix this", INK, "#fff", `<p class="k">Fix this first</p><div class="st-fill"></div><div class="lv-big">${esc(leak.title)}</div><div class="st-gap"></div><p>${esc(leak.text)}</p>`, 8, "→");
-  if (m) add("poster", "Poster", INK, "#fff", `<p class="k">That's you. Show someone.</p><div class="st-gap"></div><div class="st-img"></div><div class="st-acts"><button type="button" class="st-btn" data-share>Share</button><button type="button" class="st-btn alt" data-save>Save image</button></div>`, 0, "↗");
+  if (m) add("poster", "Poster", INK, "#fff", `<p class="k">That's you. Show someone.</p><div class="st-gap"></div><div class="st-img"></div><div class="st-acts"><button type="button" class="st-btn" data-share>Share</button><button type="button" class="st-btn alt" data-save>Save image</button>${link ? `<button type="button" class="st-btn alt" data-copylink>Copy my link</button>` : ""}</div>`, 0, "↗");
   return S;
 }
 
@@ -109,9 +110,9 @@ export function openStories(slides, start = 0, data = {}) {
   async function showPoster() {
     poster ||= makePoster(data); const b = await poster, box = pane.querySelector(".st-img"); if (!box) return;
     const u = URL.createObjectURL(b); box.innerHTML = `<img alt="Poster: ${esc(data.user)} plays most like ${esc(data.match.ranked[0].name)}" src="${u}">`;
-    pane.querySelector("[data-save]").onclick = () => save(b, data.user);
+    pane.querySelector("[data-save]").onclick = () => { save(b, data.user); emit("poster-save"); };
     const f = new File([b], "chess-legend.png", { type: "image/png" }), sh = pane.querySelector("[data-share]");
-    if (navigator.canShare?.({ files: [f] })) sh.onclick = () => navigator.share({ files: [f] }).catch(() => {}); else { sh.hidden = true; pane.querySelector("[data-save]").classList.remove("alt"); }
+    if (navigator.canShare?.({ files: [f] })) sh.onclick = () => navigator.share({ files: [f] }).then(() => emit("poster-share"), () => {}); else { sh.hidden = true; pane.querySelector("[data-save]").classList.remove("alt"); }
   }
   function close() { cancelAnimationFrame(raf); clearInterval(reel); veil.remove(); document.documentElement.style.overflow = over; document.removeEventListener("keydown", key, true); back?.focus?.(); }
   function key(e) {
@@ -126,7 +127,7 @@ export function openStories(slides, start = 0, data = {}) {
     if (dy > 90 && dy > Math.abs(dx)) return close(); if (Math.abs(dx) > 50) return go(i + (dx < 0 ? 1 : -1)); if (performance.now() - w > 350) return;
     const r = el.getBoundingClientRect(); go(i + (e.clientX - r.left < r.width * 0.3 ? -1 : 1)); };
   veil.addEventListener("pointerup", up); veil.addEventListener("pointercancel", up);
-  veil.addEventListener("click", (e) => { if (e.target === veil || e.target.closest("[data-close]")) close(); else if (e.target.closest("[data-pause]")) { paused = !paused; sync(); } });
+  veil.addEventListener("click", (e) => { if (e.target === veil || e.target.closest("[data-close]")) close(); else if (e.target.closest("[data-copylink]")) copyLink(data.link, e.target.closest("[data-copylink]")); else if (e.target.closest("[data-pause]")) { paused = !paused; sync(); } });
   document.addEventListener("keydown", key, true);
   sync(); go(start); prev = performance.now(); raf = requestAnimationFrame(tick); el.querySelector("[data-close]").focus({ preventScroll: true });
   return { go, close };
@@ -167,7 +168,8 @@ export async function makePoster({ user, match: m, facts: f, site = location.hos
 // Wires up everything that opens a story or the poster inside root.
 export function bindStories(root, slides, data) {
   root.addEventListener("click", async (e) => {
-    const s = e.target.closest("[data-story]"), p = e.target.closest("[data-poster]");
+    const s = e.target.closest("[data-story]"), p = e.target.closest("[data-poster]"), l = e.target.closest("[data-copylink]");
+    if (l && data.link) return copyLink(data.link, l);
     if (s) openStories(slides, +s.dataset.story, data); else if (p) openStories(slides, slides.length - 1, data);
   });
 }

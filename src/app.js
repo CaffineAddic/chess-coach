@@ -7,6 +7,7 @@ import { matchStyle, stylePrompt } from "./style.js";
 import { legendHtml, bindChart, fitBig } from "./look.js";
 import { buildFacts } from "./facts.js";
 import { buildSlides, ringsHtml, bindStories, lookCss } from "./stories.js";
+import { emit } from "./events.js";
 import { initHero } from "./hero.js";
 import { fetchChessComGames } from "./chesscom.js";
 import { enhanceReport } from "./fx.js";
@@ -74,6 +75,7 @@ async function analyse(e) {
     try { style = matchStyle(games); showLegend(games, user); $("style-explain")?.addEventListener("click", explainStyle); }
     catch (err) { console.error("style match failed", err); }
     enhanceReport($("report"));
+    emit("report");
     status(`Done: ${analysed.length} games analysed (${withLichess ? `${withLichess} by Lichess, ` : ""}${todo.length} by Stockfish in your browser).`);
     $("agents-box").hidden = false;
     refreshQuota();
@@ -130,8 +132,8 @@ async function explainStyle() {
 function showLegend(games, user) {
   lookCss();
   const [, title, text] = report.coach.recs[0] || [], first = text && /^(.{20,170}?[.!?])(\s|$)/.exec(text), n = buildFacts(games);
-  const data = { user, match: style, facts: n, leak: title ? { title, text: first ? first[1] : text } : null }, slides = buildSlides(data);
-  $("story-slot").innerHTML = ringsHtml(slides); $("style-slot").innerHTML = legendHtml(style, { withButton: true });
+  const data = { user, link: location.origin + location.pathname + location.search, match: style, facts: n, leak: title ? { title, text: first ? first[1] : text } : null }, slides = buildSlides(data);
+  $("story-slot").innerHTML = ringsHtml(slides); $("style-slot").innerHTML = legendHtml(style, { withButton: true, link: true });
   bindChart($("style-slot"), style); fitBig($("style-slot")); addEventListener("resize", () => fitBig($("style-slot"))); bindStories($("story-slot"), slides, data); bindStories($("style-slot"), slides, data);
 }
 
@@ -209,6 +211,9 @@ $("ask").addEventListener("click", askCoaches);
 $("download").addEventListener("click", download);
 const qs = new URLSearchParams(location.search), u = qs.get("u");
 if (qs.get("src") === "chesscom") { document.querySelector("[name=src][value=chesscom]").checked = true; applySource(); } else applySource(true);
-if (u) $("user").value = u;
+if (u) {
+  $("user").value = u;
+  if (/^[A-Za-z0-9_-]{2,30}$/.test(u)) status(`This link is for <b>${esc(u)}</b>. Press "Tell my story" to see their result, or type your own username.`);
+}
 initHero();
 installFischer();

@@ -144,6 +144,8 @@ SVG copies of both diagrams are in [`docs/`](docs/). The [technical report](docs
 | Colours, portraits, legend result and style chart | `src/look.js` |
 | "You played like a 1600" | `src/level.js`, fitted by `python/level/` |
 | Story slides and the poster | `src/stories.js`, with the moments picked in `src/facts.js` |
+| Copy-link button and page events | `src/events.js` (the page announces finished reports, saved or shared posters and copied links; nothing in this repo records them) |
+| Link preview picture | `public/preview.jpg`. Add an `og:image` tag with your own domain in `public/index.html` |
 | Legend photos and fonts | `public/legends/` (see its `CREDITS.md`), `public/fonts/` |
 | Measured legend and rating profiles | `src/legends.json`, built by `python/legend_match/` |
 | Report HTML, clickable boards, animations | `src/report.js`, `src/player.js`, `src/fx.js` |
