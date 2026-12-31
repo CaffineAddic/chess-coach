@@ -136,7 +136,7 @@ export function renderReport(d, extraHtml = "") {
 
   // review positions
   if (d.review.length) {
-    h.push(`<h2>Positions from your games to review</h2><div class="sub">Each board shows the moves leading up to the blunder. Red arrow: what you played. Green arrow: the engine's move. Step back to see how the position arose.</div><div id="odds-note"></div><div class="boards">`);
+    h.push(`<h2 id="blunders">Positions from your games to review</h2><div class="sub">Each board shows the moves leading up to the blunder. Red arrow: what you played. Green arrow: the engine's move. Step back to see how the position arose.</div><div id="odds-note"></div><div class="boards">`);
     for (const [k, [g, m]] of d.review.entries()) {
       const arrows = [[m.uci.slice(0, 2), m.uci.slice(2, 4), "#d03b3b"]]; if (m.bestUci) arrows.push([m.bestUci.slice(0, 2), m.bestUci.slice(2, 4), "#15a34a"]);
       const tagtxt = (m.tags || []).map((t) => TAG_TEXT[t]).filter(Boolean).join(", ") || `${m.phase} blunder`;

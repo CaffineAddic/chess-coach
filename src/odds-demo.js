@@ -11,7 +11,7 @@ export const demoHtml = () => `<section class="odds-demo"><div class="odds-demo-
   + `<label for="odds-rating">Rating <b id="odds-rating-now"></b></label><input id="odds-rating" type="range" min="800" max="2400" step="200" value="1200">`
   + `<div class="odds-top" aria-live="polite"><b id="odds-chance"></b><span>of players at this level would blunder</span></div><div class="odds-bar" aria-hidden="true"><i id="odds-fill"></i></div>`
   + `<details><summary>Show the best move</summary><p>d5, hitting the bishop. Castling looks natural but just loses the knight on f6.</p></details>`
-  + `<p class="odds-demo-more">Your report shows this for your own blunders, so you know which ones to fix first.<span class="sample-link"> <a href="/sample">See it in a sample report</a>.</span></p>`
+  + `<p class="odds-demo-more">Your report shows this for your own blunders, so you know which ones to fix first.<span class="sample-link"> <a href="/sample#blunders">See it in a sample report</a>.</span></p>`
   + `<p class="small sub">For developers: <a href="https://github.com/CaffineAddic/blunder-predictor">how it was trained and tested</a>, and a <a href="https://blunder-predictor.onrender.com/">free API</a> (it can take a minute to wake).</p></div></section>`;
 
 export function startDemo(root) {
