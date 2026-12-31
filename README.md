@@ -147,7 +147,7 @@ SVG copies of both diagrams are in [`docs/`](docs/). The [technical report](docs
 | Story slides and the poster | `src/stories.js`, with the moments picked in `src/facts.js` |
 | Copy-link button and page events | `src/events.js` (the page announces finished reports, saved or shared posters and copied links; nothing in this repo records them) |
 | Link preview picture | `public/preview.jpg`. Add an `og:image` tag with your own domain in `public/index.html` |
-| Chance of a blunder | `src/blunder.js` runs the network in plain JavaScript, `src/odds.js` shows the result, `public/model/blunder.bin` holds the weights (1.6 MB). `npm test` checks it against PyTorch's answers |
+| Chance of a blunder | `src/blunder.js` runs the network in plain JavaScript, `src/odds.js` shows the result, `src/odds-demo.js` is the front-page example, `public/model/blunder.bin` holds the weights (1.6 MB). `npm test` checks it against PyTorch's answers |
 | Legend photos and fonts | `public/legends/` (see its `CREDITS.md`), `public/fonts/` |
 | Measured legend and rating profiles | `src/legends.json`, built by `python/legend_match/` |
 | Report HTML, clickable boards, animations | `src/report.js`, `src/player.js`, `src/fx.js` |

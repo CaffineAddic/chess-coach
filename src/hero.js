@@ -5,6 +5,7 @@ import { PLAYERS, cardBars, cardFacts } from "./style.js";
 import { LOOK, portrait, fitBig } from "./look.js";
 import { lookCss } from "./stories.js";
 import { esc } from "./report.js";
+import { demoHtml, startDemo } from "./odds-demo.js";
 
 const GAMES = [
   { title: "The Opera Game", who: "Paul Morphy vs Duke Karl & Count Isouard", where: "Paris 1858",
@@ -24,10 +25,11 @@ function startBoard(el, caption) {
 
 function showcase(root) {
   lookCss();
-  root.innerHTML = `<h2 class="show-h">Sixteen legends. One plays like you.</h2><p class="show-sub">We measure 24 habits in your games, from how early you castle to how often you attack the king, and compare them with up to 500 real games from each of these players. Tap a card to see what makes each one different.</p>`
+  root.innerHTML = demoHtml() + `<h2 class="show-h">Sixteen legends. One plays like you.</h2><p class="show-sub">We measure 24 habits in your games, from how early you castle to how often you attack the king, and compare them with up to 500 real games from each of these players. Tap a card to see what makes each one different.</p>`
     + `<div class="deck">${PLAYERS.map((p) => `<button type="button" class="pc-card" aria-pressed="false" style="--c:${LOOK[p.name][2]}"><span class="pc-front">${portrait(p.name)}<span class="pc-cap"><small>${esc(LOOK[p.name][1])}</small><span class="lv-big">${esc(p.name.split(" ").at(-1))}</span></span></span>`
       + `<span class="pc-back"><b>${esc(p.name)}</b><span class="pc-facts">${cardFacts(p).map((t) => `<span>${esc(t)}</span>`).join("")}</span><span class="pc-bars">${cardBars(p).map(([lab, w]) => `<span>${esc(lab)}<i><i style="width:${w}%"></i></i></span>`).join("")}</span></span></button>`).join("")}</div>`
     + `<div class="sample-match sample-link"><b>“You attack like Alekhine and defend like Lasker. Overall you play most like Bobby Fischer.”</b> <a href="/sample">See the full sample report</a></div>`;
+  startDemo(root);
   document.fonts?.ready.then(() => fitBig(root));
   root.addEventListener("click", (e) => { const c = e.target.closest(".pc-card"); if (c) c.setAttribute("aria-pressed", c.getAttribute("aria-pressed") !== "true"); });
 }
