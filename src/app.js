@@ -12,6 +12,7 @@ import { initHero } from "./hero.js";
 import { fetchChessComGames } from "./chesscom.js";
 import { enhanceReport } from "./fx.js";
 import { installFischer } from "./fischer.js";
+import { showOdds } from "./odds.js";
 
 const $ = (id) => document.getElementById(id);
 let report = null, agentHtml = "", style = null;
@@ -76,6 +77,7 @@ async function analyse(e) {
     catch (err) { console.error("style match failed", err); }
     enhanceReport($("report"));
     emit("report");
+    showOdds($("report"), report).catch((err) => console.error("blunder odds failed", err));   // extra; the report stands without it
     status(`Done: ${analysed.length} games analysed (${withLichess ? `${withLichess} by Lichess, ` : ""}${todo.length} by Stockfish in your browser).`);
     $("agents-box").hidden = false;
     refreshQuota();

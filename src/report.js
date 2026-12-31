@@ -136,12 +136,12 @@ export function renderReport(d, extraHtml = "") {
 
   // review positions
   if (d.review.length) {
-    h.push(`<h2>Positions from your games to review</h2><div class="sub">Each board shows the moves leading up to the blunder. Red arrow: what you played. Green arrow: the engine's move. Step back to see how the position arose.</div><div class="boards">`);
-    for (const [g, m] of d.review) {
+    h.push(`<h2>Positions from your games to review</h2><div class="sub">Each board shows the moves leading up to the blunder. Red arrow: what you played. Green arrow: the engine's move. Step back to see how the position arose.</div><div id="odds-note"></div><div class="boards">`);
+    for (const [k, [g, m]] of d.review.entries()) {
       const arrows = [[m.uci.slice(0, 2), m.uci.slice(2, 4), "#d03b3b"]]; if (m.bestUci) arrows.push([m.bestUci.slice(0, 2), m.bestUci.slice(2, 4), "#15a34a"]);
       const tagtxt = (m.tags || []).map((t) => TAG_TEXT[t]).filter(Boolean).join(", ") || `${m.phase} blunder`;
       const from = Math.max(0, m.ply - 1 - 8), pre = new Chess(); for (const x of g.sans.slice(0, from)) pre.move(x);
-      h.push(`<div class="board">${linePlayer(g.sans.slice(from, m.ply - 1), { white: g.white, arrows, startFen: pre.fen(), startPly: from + 1 })}<p><b>${(m.ply + 1) >> 1}${m.ply % 2 ? "." : "..."} ${esc(m.san)}</b> was a blunder (${esc(tagtxt)}). Best was <b>${esc(m.bestSan || "?")}</b>${m.replySan ? `; the opponent could answer <b>${esc(m.replySan)}</b>` : ""}. Win chance ${m.wpBefore.toFixed(0)}% → ${m.wpAfter.toFixed(0)}%. <a href="${sideUrl(g, m.ply)}" target="_blank" rel="noopener">${g.date.slice(0, 10)} vs ${esc(g.opponent)}</a></p></div>`);
+      h.push(`<div class="board">${linePlayer(g.sans.slice(from, m.ply - 1), { white: g.white, arrows, startFen: pre.fen(), startPly: from + 1 })}<p><b>${(m.ply + 1) >> 1}${m.ply % 2 ? "." : "..."} ${esc(m.san)}</b> was a blunder (${esc(tagtxt)}). Best was <b>${esc(m.bestSan || "?")}</b>${m.replySan ? `; the opponent could answer <b>${esc(m.replySan)}</b>` : ""}. Win chance ${m.wpBefore.toFixed(0)}% → ${m.wpAfter.toFixed(0)}%. <a href="${sideUrl(g, m.ply)}" target="_blank" rel="noopener">${g.date.slice(0, 10)} vs ${esc(g.opponent)}</a></p><div class="odds" data-k="${k}"></div></div>`);
     }
     h.push(`</div>`);
   }

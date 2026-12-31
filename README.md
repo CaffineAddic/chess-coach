@@ -8,6 +8,7 @@
 - **Openings**: results per opening, where in your main lines the first mistake usually comes, recurring problem positions with the better move, and new openings to try. Every line is a clickable board.
 - **Your story**: full-screen slides you tap through, like stories on a phone. Who you attack and defend like, what rating you played like, your best win, greatest escape, most expensive move, what to fix first, and a poster to save or share.
 - **Which legend you play like**: 24 habits measured from your games, compared with what is normal at your rating, and matched against 16 legends whose profiles come from their own games. You get an overall match and separate ones for the opening, attack, defence and endings, with how sure it is. In tests it recognises a legend from 200 unseen games 89% of the time (guessing: 6%).
+- **How likely each blunder was**: under every blunder in the review section, the chance that a player with your rating and time left would go wrong in the same position. A small neural network works it out in the browser.
 - **AI coaches** (optional): three specialists (openings, tactics, endgame and clock) and a head coach write a prioritised report and a 7-day training plan.
 - **Built to grab attention**: the report opens with your three biggest leaks, numbers count up, charts draw in as you scroll, critical weaknesses glow, and improvements get "fixed" badges. All motion is turned off for visitors who prefer reduced motion.
 
@@ -146,6 +147,7 @@ SVG copies of both diagrams are in [`docs/`](docs/). The [technical report](docs
 | Story slides and the poster | `src/stories.js`, with the moments picked in `src/facts.js` |
 | Copy-link button and page events | `src/events.js` (the page announces finished reports, saved or shared posters and copied links; nothing in this repo records them) |
 | Link preview picture | `public/preview.jpg`. Add an `og:image` tag with your own domain in `public/index.html` |
+| Chance of a blunder | `src/blunder.js` runs the network in plain JavaScript, `src/odds.js` shows the result, `public/model/blunder.bin` holds the weights (1.6 MB). `npm test` checks it against PyTorch's answers |
 | Legend photos and fonts | `public/legends/` (see its `CREDITS.md`), `public/fonts/` |
 | Measured legend and rating profiles | `src/legends.json`, built by `python/legend_match/` |
 | Report HTML, clickable boards, animations | `src/report.js`, `src/player.js`, `src/fx.js` |

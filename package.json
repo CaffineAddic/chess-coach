@@ -4,6 +4,7 @@
   "description": "Chess Coach for Lichess and Chess.com: in-browser game analysis, recurring mistakes, progress over time, openings, a famous-player style match and AI coaches.",
   "scripts": {
     "build": "./build.sh",
+    "test": "node --test \"test/*.test.mjs\"",
     "dev": "./build.sh && wrangler dev",
     "deploy": "./build.sh && wrangler deploy"
   },
